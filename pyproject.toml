@@ -3,7 +3,7 @@ name = "gi-automaton"
 version = "0.1.0"
 description = "Genshin Impact automaton"
 requires-python = ">=3.14"
-dependencies = ["automaton-commons>=1.100", "automaton-gui>=0.1.1", "yorha>=0.1.2", "numpy>=2.0", "mss>=10.2", "opencv-python-headless>=4.10"]
+dependencies = ["automaton-commons>=2.13.0", "automaton-gui>=0.1.1", "yorha>=0.2.0", "numpy>=2.0", "mss>=10.2", "opencv-python-headless>=4.10"]
 
 [project.scripts]
 gi-automaton = "gi_automaton.Main:Main"

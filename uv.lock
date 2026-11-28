@@ -13,8 +13,8 @@ wheels = [
 
 [[package]]
 name = "automaton-commons"
-version = "1.101"
-source = { git = "https://github.com/AutomatonWorks/commons?branch=main#587f119cb73e7f5267004c882fcdcaaaac912510" }
+version = "2.13.0"
+source = { git = "https://github.com/AutomatonWorks/commons?branch=main#4523c698c0beb36214d835d5e575a0f5320f53b4" }
 dependencies = [
     { name = "automaton-gui" },
     { name = "mss" },
@@ -931,8 +931,8 @@ wheels = [
 
 [[package]]
 name = "yorha"
-version = "0.1.4"
-source = { git = "https://github.com/AutomatonWorks/Yorha?branch=main#c9e899619ee8f582face44fd3f6002acb0f53f63" }
+version = "0.2.0"
+source = { git = "https://github.com/AutomatonWorks/Yorha?branch=main#27956bf45dbc8adb5e89952a3c1b6f4a4e5bbaa7" }
 dependencies = [
     { name = "pyside6" },
     { name = "pywin32", marker = "sys_platform == 'win32'" },

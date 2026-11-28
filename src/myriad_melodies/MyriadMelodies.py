@@ -13,8 +13,7 @@ from automaton_commons.utils.SettingsCache import SettingsCache
 from gi_automaton.Constants import Ini
 from gi_automaton.myriad_melodies.App import Session
 from gi_automaton.myriad_melodies.Options import Options
-from yorha import Hotkey, RequestStop, Sleep, TickCount, WinExist
-from yorha.KeyCodes import EXTENDED_SCAN_FLAG, GetKeyCode, ScanCode
+from yorha import GetKeySC, Hotkey, RequestStop, Sleep, TickCount, WinExist
 
 # Runs the bot (myriad_melodies/Bot.py) on its own threads; this side only gates it on the pause icon and stops it.
 
@@ -87,7 +86,7 @@ class MyriadMelodies:
         for index, default in enumerate(cls.DEFAULT_KEYS, start=1):
             name = f"myriad_key_{index}"
             key = IniValidator.ValidateKey(SettingsCache.Read(confFile, Ini.Config.Section.GAME_KEYS, name, default))
-            code = cls._ScanCode(key)
+            code = GetKeySC(key) if isinstance(key, str) else 0
             if not code:
                 Logger.Log(f"Myriad Melodies: {name} is not a valid key.", LogLevel.ERROR)
                 return None
@@ -97,16 +96,6 @@ class MyriadMelodies:
             codes.append(code)
         return tuple(codes)
 
-    # AHK's GetKeySC: 0x1xx for an extended key, 0 for a key with no scan code (mouse buttons, invalid names)
-    @staticmethod
-    def _ScanCode(key):
-        keyCode = GetKeyCode(key) if isinstance(key, str) else None
-        if keyCode is None:
-            return 0
-        code = ScanCode(keyCode)
-        if code and keyCode.isExtended:
-            code |= EXTENDED_SCAN_FLAG
-        return code
 
     # MyriadMisses (notes missed on purpose per song) and MyriadMissesExtra (up to that many more) of the active account.
     @staticmethod

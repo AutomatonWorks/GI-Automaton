@@ -17,7 +17,7 @@ from gi_automaton.ui_navigation.Navigation import Confirm
 from gi_automaton.utils.Key import Key
 from gi_automaton.utils.Lock import Lock
 from gi_automaton.utils.Report import GlobalReport
-from yorha import Send, Sleep, TickCount
+from yorha import SendText, Sleep, TickCount
 
 
 class Miliastra:
@@ -264,7 +264,7 @@ class Miliastra:
             return False
         Click(cls.PopularMW.SEARCH_BOX, 100)
         Sleep(200)
-        Send("".join("{" + char + "}" for char in str(GUID)))
+        SendText(str(GUID))
         SendKey("enter")
         Click(cls.Collection.FIRST_STAGE, firstStageDelay)
         return cls.Room.START_GAME.Wait(2000, 0, LoggerModule.LOG_WAIT)

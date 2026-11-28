@@ -6,7 +6,17 @@ from automaton_commons.utils.BasicAutoCore import BasicAutoCore
 from automaton_commons.utils.Logger import Logger, LogLevel
 from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.utils.Key import Key
-from yorha import GetKeyState, MouseClick, Send, SetKeyDelay, Sleep, TickCount
+from yorha import (
+    GetKeyState,
+    KeyWait,
+    MouseClick,
+    Send,
+    SendInput,
+    SetKeyDelay,
+    Sleep,
+    ThisHotkey,
+    TimeSinceThisHotkey,
+)
 
 
 class BasicAuto(BasicAutoCore):
@@ -26,28 +36,22 @@ class BasicAuto(BasicAutoCore):
     # =======================================
 
     # Do a strong attack when holding down Right Mouse Button
-    # thisHotkey: the name the hotkey callback receives (A_ThisHotkey); the contextual action key when empty
     @classmethod
-    def StrongAttack(cls, thisHotkey=""):
-        pressedAt = TickCount()
+    def StrongAttack(cls):
         Send("{LButton down}")
-        physical = cls.PhysicalKey(thisHotkey or cls.ContextActionHotkey())
-        while GetKeyState(physical, "P"):
-            Sleep(10)
-        timeSinceKeyPressed = TickCount() - pressedAt
+        KeyWait(cls.PhysicalKey(ThisHotkey()))
+        timeSinceKeyPressed = TimeSinceThisHotkey()
         if timeSinceKeyPressed < 350:
             # hold RMB minimum for 350ms
             Sleep(350 - timeSinceKeyPressed)
         Send("{LButton up}")
 
     # Loot everything rapidly when holding down F
-    # thisHotkey: the name the hotkey callback receives (A_ThisHotkey); the loot key when empty
     @classmethod
-    def LootPress(cls, thisHotkey=""):
+    def LootPress(cls):
         # The global 25 ms key delay would add 75 ms per loop
         SetKeyDelay(cls.LOOT_KEY_DELAY)
-        lootKey = cls.ReadToggledKey("LootHoldHK", "LootHoldEnabled", "f")
-        physical = cls.PhysicalKey(thisHotkey or lootKey)
+        physical = cls.PhysicalKey(ThisHotkey())
         while GetKeyState(physical, "P"):
             cls.Loot()
 
@@ -108,10 +112,10 @@ class BasicAuto(BasicAutoCore):
             return
         StatusOverlay.Step(Locale.Get("basicauto.step_walking"))
 
-        Send("{" + Key.MoveForward + " down}")
+        SendInput("{" + Key.MoveForward + " down}")
         while True:
             if (not cls.TOGGLE_WALK) or GetKeyState(Key.MoveForward, "P"):
                 cls.TOGGLE_WALK = False
-                Send("{" + Key.MoveForward + " up}")
+                SendInput("{" + Key.MoveForward + " up}")
                 break
             Sleep(100)

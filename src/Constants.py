@@ -6,7 +6,7 @@ class App:
     name = "Genshin-Automaton"
     gameExecutable = "GenshinImpact.exe"
     WAIT_CLOSE = 20000  # 20 seconds
-    minCommons = "1.100"
+    minCommons = "2.13.0"
     ZOOM_AMOUNT = 70
     ZOOM_MAX_AMOUNT = 200
     # Genshin has no exclamation-mark detection and publishes no event calendar
