@@ -13,10 +13,11 @@ wheels = [
 
 [[package]]
 name = "automaton-commons"
-version = "1.98"
-source = { git = "https://github.com/AutomatonWorks/commons?branch=main#1238def9ebc375317a559da5cebce186287097c7" }
+version = "1.101"
+source = { git = "https://github.com/AutomatonWorks/commons?branch=main#587f119cb73e7f5267004c882fcdcaaaac912510" }
 dependencies = [
     { name = "automaton-gui" },
+    { name = "mss" },
     { name = "numpy" },
     { name = "onnxruntime", marker = "sys_platform != 'win32'" },
     { name = "pyside6" },
