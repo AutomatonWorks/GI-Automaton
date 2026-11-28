@@ -16,7 +16,6 @@ Calendar.json
 *.npz
 *.manifest.json
 !/tests/**/*.ini
-tests/_preview/
 # internal tools stay out of the repo
 .tools/
 # setuptools build output

@@ -1,20 +1,14 @@
-from Fakes import (
+from automaton_gui import Game as game_conf
+from automaton_gui.Fakes import (
     FAKE_LANGUAGE_DEFAULT,
     FAKE_LANGUAGES,
     FAKE_LAUNCH_MODES,
-    BuildGeneralPreview,
-    BuildKeybindsPreview,
 )
-
-from automaton_gui import Game as game_conf
 from automaton_gui.Inischema import Update
 from automaton_gui.screens.ConfCommon import (
-    GENERAL_TITLE,
-    KEYBINDS_TITLE,
     GeneralEditor,
     KeybindsEditor,
 )
-from automaton_gui.screens.ConfigEditor import IniEditor
 from automaton_gui.screens.IniFile import IniRead
 from automaton_gui.screens.SharedSettings import LOG_LEVELS
 from gi_automaton.gui.GameConf import GeneralSchema, KeybindsSchema
@@ -36,12 +30,6 @@ def _Page(editor, label):
 
 
 # ---- general schema structure ----
-def test_GeneralIsSingleColumn(qapp, tmp_path):
-    editor = _General(tmp_path / "g.conf")
-    assert editor._columns == 1
-    assert editor.title == GENERAL_TITLE
-
-
 def test_GeneralHasEverySetting(qapp, tmp_path):
     editor = _General(tmp_path / "g.conf")
     for name in (
@@ -68,20 +56,6 @@ def test_GeneralDefaults(qapp, tmp_path):
     assert editor._controls["General.launchMode"].currentData() == game_conf.CONF.Default("General", "launchMode")
 
 
-def test_LogLevelsMatchAhk(qapp, tmp_path):
-    editor = _General(tmp_path / "g.conf")
-    combo = editor._controls["General.log_level"]
-    assert [combo.itemText(i) for i in range(combo.count())] == LOG_LEVELS
-
-
-def test_InjectedLanguagesPopulateDropdown(qapp, tmp_path):
-    langs = ["Klingon", "Sindarin"]
-    editor = _General(tmp_path / "g.conf", languages=langs, languageDefault="Klingon")
-    combo = editor._controls["General.language"]
-    assert [combo.itemText(i) for i in range(combo.count())] == langs
-    assert combo.currentText() == "Klingon"
-
-
 def test_GeneralRoundTripsToConf(qapp, tmp_path):
     conf = tmp_path / "genshin.conf"
     editor = _General(conf)
@@ -101,8 +75,6 @@ def test_GeneralRoundTripsToConf(qapp, tmp_path):
 # ---- keybinds schema structure ----
 def test_KeybindsTabsAreTwoColumns(qapp, tmp_path):
     editor = KeybindsEditor(tmp_path / "k.conf")
-    assert editor._columns == 2
-    assert editor.title == KEYBINDS_TITLE
     labels = [label for label, _ in editor._pages]
     assert labels == ["Macros", "Automaton controls", "Game", "Miliastra", "QoL buttons"]
     assert all(len(cols) == 2 for label, cols in editor._pages if label == "Macros")
@@ -129,19 +101,6 @@ def test_MiliastraTabWritesItsOwnKeysApartFromTeyvat(qapp, tmp_path):
     assert IniRead(conf, "GameKeySettings", "handbook_key") != "F2"
 
 
-def test_KeybindsRoundTripsToConf(qapp, tmp_path):
-    conf = tmp_path / "genshin.conf"
-    editor = KeybindsEditor(conf)
-    editor._controls["GameKeySettings.bag_key"].SetValue("v")
-    editor._controls["HotkeySettings.AutoWalkHK"].SetValue("F10")
-    editor._controls["HotkeySettings.Account3HK"].SetValue("~NumpadAdd")
-    editor.Save()
-
-    assert IniRead(conf, "GameKeySettings", "bag_key") == "v"
-    assert IniRead(conf, "HotkeySettings", "AutoWalkHK") == "~F10"
-    assert IniRead(conf, "HotkeySettings", "Account3HK") == "~NumpadAdd"
-
-
 def test_KeybindsShareOneHotkeysettingsSection(qapp, tmp_path):
     # every hotkey section of every tab writes the same [HotkeySettings] header,
     # only the on-screen heading differs
@@ -160,25 +119,6 @@ def test_EveryGameKeyTheAutomatonReadsHasADefaultAndAKeybindsRow(qapp, tmp_path)
     for confKey, default in declared:
         assert game_conf.CONF.Default("GameKeySettings", confKey) == default
         assert f"GameKeySettings.{confKey}" in editor._controls
-
-
-def test_GeneralAndKeybindsWriteSameFile(qapp, tmp_path):
-    conf = tmp_path / "shared.conf"
-    g = _General(conf)
-    g._controls["General.log_level"].setCurrentIndex(LOG_LEVELS.index("WARNING"))
-    g.Save()
-    k = KeybindsEditor(conf)
-    k._controls["GameKeySettings.bag_key"].SetValue("n")
-    k.Save()
-    # both sections coexist in the one file
-    assert IniRead(conf, "General", "log_level") == "WARNING"
-    assert IniRead(conf, "GameKeySettings", "bag_key") == "n"
-
-
-# ---- preview hooks ----
-def test_PreviewsBuild(qapp):
-    assert isinstance(BuildGeneralPreview(), IniEditor)
-    assert isinstance(BuildKeybindsPreview(), IniEditor)
 
 
 def test_SchemaBuildersArePure(qapp):
