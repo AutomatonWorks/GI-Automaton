@@ -1,0 +1,3 @@
+Credits
+
+The Myriad Melodies bot grew out of myriad_melodies by Mattéo Donatelli (mdonatelli1): https://github.com/mdonatelli1/myriad_melodies

@@ -1,0 +1,68 @@
+# ==============================================
+# App constants
+# ==============================================
+
+class App:
+    name = "Genshin-Automaton"
+    gameExecutable = "GenshinImpact.exe"
+    WAIT_CLOSE = 20000  # 20 seconds
+    minCommons = "1.100"
+    ZOOM_AMOUNT = 70
+    ZOOM_MAX_AMOUNT = 200
+    # Genshin has no exclamation-mark detection and publishes no event calendar
+    exclamationColor = ""
+    calendarUrl = ""
+
+
+class Ini:
+    class Accounts:
+        NAME = "Accounts"
+
+        class Section:
+            ACCOUNT = "Account"
+
+    class Config:
+        NAME = App.name
+
+        class Section:
+            GENERAL = "General"
+            GAME = "GameSettings"
+            EVENT_REMINDERS = "EventReminders"
+            GAME_KEYS = "GameKeySettings"
+            HOTKEYS = "HotkeySettings"
+            DEV = "Dev"
+
+    class Events:
+        NAME = "Events"
+
+    class Save:
+        NAME = App.name
+
+        class Section:
+            STATE = "State"
+
+
+class Vector:
+    X = 1
+    Y = 2  # AHK wrote `y`; AHK names are case-insensitive and callers use Vector.Y
+
+
+class Nation:
+    MONDSTADT = 1
+    LIYUE = 2
+    INAZUMA = 3
+    SUMERU = 4
+    FONTAINE = 5
+    NATLAN = 6
+    NOD_KRAI = 7
+    SNEZHNAYA = 8
+    # ----
+    ENKA = 9
+    CHASM = 10
+    REMURIA = 11
+    VOLCANO = 12
+    TEMPLE_SPACE = 13
+    MOON = 14
+    # ----
+    TEAPOT = 15
+    MW_LOBBY = 16

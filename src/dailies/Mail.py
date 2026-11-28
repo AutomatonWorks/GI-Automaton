@@ -1,0 +1,54 @@
+from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.i18n.Locale import Locale
+from automaton_commons.LibCommon import Click, SendKey
+from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen
+from automaton_commons.types.PixelDef import PixelDef
+from automaton_commons.utils import Logger as LoggerModule
+from automaton_commons.utils.Logger import Logger, LogLevel
+from gi_automaton.screen.Offset import Offset
+from gi_automaton.ui_navigation.Game import Game
+from gi_automaton.ui_navigation.Navigation import Back
+from gi_automaton.utils.Report import GlobalReport, Report
+
+
+class Mail:
+    MAIL_EX = PixelDef("0xE6455F", Position.L, AspectRatio.U, "Mail.MAIL_EX", {
+        Resolution.FHD: [154, 580, Offset.NONE],
+        Resolution.QHD: [204, 774, Offset.NONE],
+    })
+    CLAIM_ALL = PixelDef("0xFFCC33", Position.L, AspectRatio.U, "Mail.CLAIM_ALL", {
+        Resolution.FHD: [221, 1012, Offset.NONE],
+        Resolution.QHD: [294, 1350, Offset.NONE],
+    })
+
+    @classmethod
+    def _CheckMail(cls):
+        Logger.Log("+++ CheckMail Start", LogLevel.DEBUG)
+
+        if IsInScreen(Game.UI.IN_GAME, 500) and Game.UI.PAIMON_ICON_EX.Wait(50, 0, LoggerModule.LOG_WAIT):
+            # Open Paimon Menu
+            SendKey("esc")
+
+            if cls.MAIL_EX.Wait(700, 0, LoggerModule.LOG_WAIT):
+                Click(cls.MAIL_EX, 100)
+                return True
+            else:
+                Back.Once()
+                return False
+
+    @classmethod
+    def ClaimAllMail(cls):
+        StatusOverlay.Step(Locale.Get("mail.step_opening"))
+        if cls._CheckMail():
+            Logger.Log("+++ ClaimAllMail Start", LogLevel.DEBUG)
+            StatusOverlay.Step(Locale.Get("mail.step_claiming"))
+
+            # Waits until the "Claim all" button is visible
+            if cls.CLAIM_ALL.Wait(6000, 0, LoggerModule.LOG_WAIT):
+                Click(cls.CLAIM_ALL, 300)
+                GlobalReport.Add(Report.MAIL + Report.DONE)
+            StatusOverlay.Step(Locale.Get("step.back_to_game"))
+            BackToScreen(Game.UI.IN_GAME, 10, 500, 300)
+        else:
+            GlobalReport.Add(Report.MAIL + Report.NOTHING)

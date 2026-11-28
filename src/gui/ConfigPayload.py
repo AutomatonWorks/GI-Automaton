@@ -1,0 +1,20 @@
+from automaton_commons.gui.ConfigPayloadCore import ConfigBlockCore
+from gi_automaton.types.DailyNation import DailyNation
+
+# ConfigPayload: the shared config block for show_launch/show_macro.
+
+def ConfigBlock() -> dict:
+    extras = {
+        "dailies_areas": _ConfigDailiesJson(),
+        "dailies_default": 0,
+    }
+    # no events editor in Genshin
+    return ConfigBlockCore("Genshin-Automaton", extras, False)
+
+
+def _ConfigDailiesJson() -> dict:
+    return {place: _ConfigChoicesJson(DailyNation.Choices(place)) for place in ["CraftingBench", "Kath", "Forge"]}
+
+
+def _ConfigChoicesJson(choices) -> list[list]:
+    return [[pair[0], pair[1]] for pair in choices]

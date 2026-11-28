@@ -1,0 +1,3 @@
+Credits
+
+Fishing mode is inspired by Genshin-fishing by Nigh: https://github.com/Nigh/Genshin-fishing

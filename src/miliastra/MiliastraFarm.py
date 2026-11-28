@@ -1,0 +1,126 @@
+from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.i18n.Locale import Locale
+from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen
+from automaton_commons.utils.Logger import Logger, LogLevel
+from gi_automaton.miliastra.Miliastra import Miliastra
+from gi_automaton.miliastra.PopularElementalShaft import PopularElementalShaft
+from gi_automaton.miliastra.PopularFadingYears import PopularFadingYears
+from gi_automaton.miliastra.XPFarmAuto import XPFarmAuto
+from gi_automaton.ui_navigation.Game import Game
+from gi_automaton.utils.Key import Key
+from gi_automaton.utils.Lock import Lock
+from yorha import Sleep
+
+
+class MiliastraFarm(Miliastra):
+
+    PopularStage1 = PopularElementalShaft
+    PopularStage2 = PopularFadingYears
+
+    @classmethod
+    def FarmPopularStage(cls, stage, attempts=1):
+        for index in range(1, attempts + 1):
+            StatusOverlay.Step(Locale.Get("miliastra.step_popular_run").format(index=index, attempts=attempts))
+            cls.QuickStartGame(stage.ID)
+            if attempts > 1:
+                Logger.Log(f"Miliastra Popular stage Farm iteration {index}", LogLevel.INFO)
+            # this.StartMWStage()
+            # Stage actions
+            StatusOverlay.Step(Locale.Get("miliastra.step_popular_run_playing").format(index=index, attempts=attempts))
+            stage.DoActions()
+            cls.ReturnToLobby()
+        BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
+        Sleep(1000)
+
+    # =======================================
+    # Main Farm loops
+    # =======================================
+    # This farms the free outfit we get each patch and usually requires to do this 20 times in a 42 day cycle.
+    @classmethod
+    def FarmRaimentCollection(cls):
+        Logger.Log("==== FarmRaimentCollection Start", LogLevel.DEBUG)
+
+        if (not IsInScreen(Miliastra.PAIMON_ICON, 25)) and IsInScreen(Game.UI.IN_GAME, 75):
+            cls.EnterMiliastra()
+
+        if IsInScreen(Miliastra.PAIMON_ICON, 1000):
+            if cls.OpenRoom(201):
+                Logger.Log("Closing room before starting", LogLevel.DEBUG)
+                cls.QuitRoom()
+            # --- Main loop that will usually remain active, since each cycle requires a different amount of popular stages completed. ---
+            # Current cycle "Clear Radiance" requires 1 Popular Stage
+            REQUIRED_DAILY_ATTEMPTS = 1
+            Logger.Log("=== Starting Popular Stages:", LogLevel.INFO)
+            Logger.Log("== Popular Stage 1:", LogLevel.INFO)
+            StatusOverlay.Step(Locale.Get("miliastra.step_raiment_stage_1"))
+            cls.FarmPopularStage(cls.PopularStage1, REQUIRED_DAILY_ATTEMPTS)
+            Logger.Log("== Popular Stage 2:", LogLevel.INFO)
+            StatusOverlay.Step(Locale.Get("miliastra.step_raiment_stage_2"))
+            cls.FarmPopularStage(cls.PopularStage2)
+            Logger.Log("=== Finished Popular Stages", LogLevel.INFO)
+
+            # --- Since each Raiment Collection have different requirements, we place any secondary actions here.
+            # --- This block will usually change each cycle
+            # --- Switch the boolean to disable this block when the cycle doesn't need it
+            EXTRA_ACTIONS = True
+            if EXTRA_ACTIONS and Lock.IsUnlocked(Lock.MILIASTRA_EXTRA):
+                Logger.Log("=== Starting EXTRA Stages:", LogLevel.INFO)
+                StatusOverlay.Step(Locale.Get("miliastra.step_raiment_extra"))
+                extraStarted = cls.QuickStartGame(XPFarmAuto.ID)
+                # this.StartMWStage()
+                cls.ReturnToLobby()
+                # this.QuitRoom()
+                if extraStarted:
+                    Lock.UpdateLock(Lock.MILIASTRA_EXTRA)
+                else:
+                    Logger.Log("EXTRA stage did not start, leaving its lock free", LogLevel.INFO)
+                Logger.Log("=== Finished EXTRA Stages", LogLevel.INFO)
+            cls.WaitDismissingLevelUp(Miliastra.PAIMON_ICON, 20000)
+            Sleep(1300)
+            StatusOverlay.Step(Locale.Get("miliastra.step_raiment_wrapping"))
+            cls.ResetLastAchievements(3)
+            BackToScreen(Miliastra.PopularMW.STAR, 10, 500, 400, Miliastra.PAIMON_ICON, Key.MWPopular)
+            # --- End of extra block ---
+            Logger.Log("==== FarmRaimentCollection End", LogLevel.DEBUG)
+
+    @classmethod
+    def FarmExperience(cls):
+        Logger.Log("==== FarmExperience Start", LogLevel.DEBUG)
+
+        counter = 0
+
+        if (not IsInScreen(Miliastra.PAIMON_ICON, 25)) and IsInScreen(Game.UI.IN_GAME, 75):
+            cls.EnterMiliastra()
+
+        if Lock.IsLocked(Lock.MILIASTRA_WEEKLY_EXP):
+            Logger.Log("Weekly exp limit already reached this week, skipping the exp loop", LogLevel.DEBUG)
+            return counter
+
+        if IsInScreen(Miliastra.PAIMON_ICON, 1000):
+            if cls.WeeklyExpLimitReached():
+                return counter
+            if cls.OpenRoom(201):
+                Logger.Log("Closing room before starting", LogLevel.DEBUG)
+                cls.QuitRoom()
+            cls.CreateRoom(XPFarmAuto.ID)
+            cls.StartMWStage()
+            index = 0
+            while True:
+                index += 1
+                StatusOverlay.Step(Locale.Get("miliastra.step_farming_run").format(index=index))
+                Logger.Log(f"Miliastra Auto Farm iteration {index}", LogLevel.INFO)
+                # Stage actions
+                XPFarmAuto.DoActions()
+                counter += 1
+                cls.ReturnToLobby()
+                cls.ResetLastAchievements(1)
+                BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
+
+                if cls.WeeklyExpLimitReached():
+                    return counter
+
+                cls.OpenRoom()
+                cls.StartMWStage()
+
+        Logger.Log("==== FarmExperience End", LogLevel.DEBUG)
+        return counter

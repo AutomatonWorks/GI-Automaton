@@ -1,0 +1,131 @@
+from automaton_commons.LibCommon import Click, GridCell
+from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.ScreenNav import IsInScreen
+from automaton_commons.types.PixelDef import PixelDef
+from automaton_commons.utils import Logger as LoggerModule
+from automaton_commons.utils.Logger import Logger, LogLevel
+from gi_automaton.Constants import Nation
+from gi_automaton.screen.Offset import Offset
+from yorha import Sleep
+
+# =======================================
+# Map Navigation Functions
+# =======================================
+
+
+class MapNavigation:
+    MAP_KEY = "m"
+
+    # Bottom left icon of any map (Star, House, Teapot etc.)
+    MAP_ICON = PixelDef("0xECE5D8", Position.R, AspectRatio.U, "MapNavigation.MAP_ICON", {
+        Resolution.FHD: [2404, 986, 2411, 1016, Offset.NONE],
+        Resolution.QHD: [3230, 1325, 3240, 1365, Offset.NONE],
+    })
+    FIRST_OPTION = PixelDef("", Position.R, AspectRatio.U, "MapNavigation.FIRST_OPTION", {
+        Resolution.FHD: [2020, 179, Offset.NONE],
+        Resolution.QHD: [2685, 238, Offset.NONE],
+    })
+
+    # Icon + text of the lines above the menu (Daily Commissions / Travelers' Tales); 0, 1 or 2 may be shown
+    HEADER_LINE_1 = PixelDef("0xC0A880", Position.R, AspectRatio.U, "MapNavigation.HEADER_LINE_1", {
+        Resolution.FHD: [1349, 95, 1403, 109, Offset.NONE],
+        Resolution.QHD: [2538, 127, 2640, 145, Offset.NONE],
+    })
+    HEADER_LINE_2 = PixelDef("0xC0A880", Position.R, AspectRatio.U, "MapNavigation.HEADER_LINE_2", {
+        Resolution.FHD: [1349, 133, 1403, 147, Offset.NONE],
+        Resolution.QHD: [2538, 178, 2640, 196, Offset.NONE],
+    })
+
+    class Teleport:
+        CONFIRM = PixelDef("0xFFCC33", Position.L, AspectRatio.U, "Teleport.CONFIRM", {
+            Resolution.FHD: [2036, 1009, Offset.LEFT],
+            Resolution.QHD: [2743, 1349, Offset.LEFT],
+        })
+
+        FIRST_OPTION = PixelDef("", Position.R, AspectRatio.U, "Teleport.FIRST_OPTION", {
+            Resolution.FHD: [1800, 735, Offset.NONE],
+            Resolution.QHD: [2381, 976, Offset.NONE],
+        })
+        Abyss_1 = PixelDef("", Position.R, AspectRatio.U, "Teleport.Abyss_1", {
+            Resolution.FHD: [1994, 47, Offset.NONE],
+            Resolution.QHD: [2682, 62, Offset.NONE],
+        })
+        IT_1 = PixelDef("", Position.R, AspectRatio.U, "Teleport.IT_1", {
+            Resolution.FHD: [2324, 49, Offset.NONE],
+            Resolution.QHD: [3127, 63, Offset.NONE],
+        })
+        Stygian_1 = PixelDef("", Position.C, AspectRatio.U, "Teleport.Stygian_1", {
+            Resolution.FHD: [1012, 1042, Offset.NONE],
+            Resolution.QHD: [1364, 1388, Offset.NONE],
+        })
+
+    KATH_WAYPOINTS = {
+        Nation.SUMERU: PixelDef("", Position.C, AspectRatio.U, "KathWaypoint.SUMERU", {
+            Resolution.FHD: [1480, 790, Offset.NONE],
+            Resolution.QHD: [1987, 1044, Offset.NONE],
+        }),
+        Nation.NATLAN: PixelDef("", Position.C, AspectRatio.U, "KathWaypoint.NATLAN", {
+            Resolution.FHD: [1101, 465, Offset.NONE],
+            Resolution.QHD: [1481, 619, Offset.NONE],
+        }),
+        Nation.SNEZHNAYA: PixelDef("", Position.C, AspectRatio.U, "KathWaypoint.SNEZHNAYA", {
+            Resolution.FHD: [1422, 205, Offset.NONE],
+            Resolution.QHD: [1911, 275, Offset.NONE],
+        }),
+    }
+
+    KATH_SINGLE_OPTION = {
+        Nation.INAZUMA: True,
+        Nation.NATLAN: True,
+    }
+
+    @classmethod
+    def OpenMapMenu(cls):
+        Logger.Log("+=+=+ OpenMapMenu +=+=+", LogLevel.DEBUG)
+        if IsInScreen(cls.MAP_ICON, 1000):
+            Click(cls.MAP_ICON.Get().GetBottomRightCoords())
+
+    @classmethod
+    def CountMapMenuHeaderLines(cls):
+        headerLines = 0
+        if cls.HEADER_LINE_1.Wait(500, 0, LoggerModule.LOG_WAIT):
+            headerLines = 1
+            if cls.HEADER_LINE_2.Wait(100, 0, LoggerModule.LOG_WAIT):
+                headerLines = 2
+        return headerLines
+
+    @classmethod
+    def ClickOnMapMenuOption(cls, targetNation):
+        Logger.Log("+=+=+ ClickOnMapMenuOption +=+=+", LogLevel.DEBUG)
+        targetRow = ((targetNation - 1) // 2) + 1
+        targetColumn = ((targetNation - 1) % 2) + 1
+        groupGaps = 0
+        if targetRow > 4:
+            groupGaps += 1
+        if targetRow > 7:
+            groupGaps += 1
+        headerLines = cls.CountMapMenuHeaderLines()
+        Logger.Log(f"Target Row: {targetRow}, Target Column: {targetColumn}, Header lines: {headerLines}", LogLevel.VERBOSE)
+        cell = GridCell(cls.FIRST_OPTION.GetCoords(), targetColumn, targetRow, Offset.MAP_MENU_X.Get(),
+                        Offset.MAP_MENU_Y.Get())
+        x = cell[0]
+        y = cell[1] + (groupGaps * Offset.MAP_MENU_GROUP_GAP.Get()) + ((headerLines - 1) * Offset.MAP_MENU_HEADER_LINE.Get())
+        Logger.Log(f"Clicking on Nation at coordinates: [{x}, {y}]", LogLevel.VERBOSE)
+        Click([x, y], 400)
+        Sleep(400)
+
+    @classmethod
+    def TpPossible(cls, delay=1000):
+        return cls.Teleport.CONFIRM.Wait(delay, 0, LoggerModule.LOG_WAIT)
+
+    # Clicks a map location and confirms the teleport popup.
+    # Named TeleportTo to avoid a clash with the nested Teleport class.
+    @classmethod
+    def TeleportTo(cls, location):
+        Logger.Log("+=+=+ TeleportTo +=+=+", LogLevel.DEBUG)
+        Click(location)
+        if cls.TpPossible():
+            Click(cls.Teleport.CONFIRM)
+            Logger.Log("Teleport confirmed", LogLevel.DEBUG)
+        else:
+            raise RuntimeError("Teleport confirmation button not found")

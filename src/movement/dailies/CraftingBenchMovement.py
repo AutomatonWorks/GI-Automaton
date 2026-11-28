@@ -1,0 +1,54 @@
+from automaton_commons.LibCommon import SendKey
+from automaton_commons.utils.Logger import Logger, LogLevel
+from gi_automaton.movement.Legs import Legs
+from gi_automaton.movement.WorldMovement import WorldMovement
+from gi_automaton.teleport.Anchor import Anchor
+from gi_automaton.utils.Key import Key
+from yorha import Send, Sleep
+
+
+class CraftingBenchMovement:
+    # Difficulty (left easy, right hard):
+    # Liyue > Mond > Fonta > rest not worth
+    @staticmethod
+    def WalkToCraftFromMondstadtWaypoint():
+        from gi_automaton.ui_navigation.Bag import Bag
+
+        SendKey(Key.MoveForward, 3500)
+        Sleep(47)
+        Send("{" + Key.MoveLeft + " down}")
+        Sleep(1250)
+        Send("{" + Key.MoveForward + " down}")
+        Sleep(78)
+        Send("{" + Key.MoveLeft + " up}")
+        Sleep(328)
+        Send("{" + Key.MoveForward + " up}")
+        return Bag.DIALOGUE_BOX.Wait(500) or WorldMovement.WalkUntilDialogue("a")
+
+    @staticmethod
+    def WalkToCraftFromLiyueWaypoint():
+        from gi_automaton.ui_navigation.Bag import Bag
+
+        SendKey(Key.MoveForward, 400)
+        Sleep(50)
+        SendKey(Key.MoveLeft, 1890)
+        return Bag.DIALOGUE_BOX.Wait(500) or WorldMovement.WalkUntilDialogue("a")
+
+    @staticmethod
+    def WalkToCraftingBench(selectedNation):
+        Logger.Log("+=+=+ WalkToCraftingBench +=+=+", LogLevel.DEBUG)
+        if not Legs.Has(selectedNation, Legs.START, "CraftingBench"):
+            raise RuntimeError("Not implemented for this Nation yet.")
+
+        if Legs.Walk(selectedNation, Legs.START, "CraftingBench"):
+            Logger.Log("Crafting bench was found.", LogLevel.DEBUG)
+            return True
+        Logger.Log("Crafting bench was NOT found.", LogLevel.DEBUG)
+        return False
+
+    @staticmethod
+    def ToNationCraftingBench(selectedNation):
+        Logger.Log("+=+=+ ToNationCraftingBench +=+=+", LogLevel.DEBUG)
+        if not Anchor.Teleport(selectedNation):
+            return False
+        return CraftingBenchMovement.WalkToCraftingBench(selectedNation)
