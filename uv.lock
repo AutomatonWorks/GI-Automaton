@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.14"
 
 [[package]]
@@ -13,8 +13,8 @@ wheels = [
 
 [[package]]
 name = "automaton-commons"
-version = "2.13.0"
-source = { git = "https://github.com/AutomatonWorks/commons?branch=main#4523c698c0beb36214d835d5e575a0f5320f53b4" }
+version = "2.16.0"
+source = { git = "https://github.com/AutomatonWorks/commons?branch=main#d2fc86e839ff10da9741d33378bb4da4fcc06f2c" }
 dependencies = [
     { name = "automaton-gui" },
     { name = "mss" },
