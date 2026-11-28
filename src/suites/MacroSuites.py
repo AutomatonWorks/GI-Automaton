@@ -8,7 +8,7 @@ from automaton_commons.screen.ScreenNav import IsInScreen
 from automaton_commons.utils.Logger import Logger, LogLevel
 from gi_automaton.utils.Lock import Lock
 from gi_automaton.utils.Report import GlobalReport, Report
-from yorha import Hotkey
+from yorha import Hotkey, TargetError
 
 # =======================================
 # Macro functions - For in-game usage
@@ -24,13 +24,13 @@ class MacroSuites:
 
     @classmethod
     def ConfigureContextualBindings(cls):
-        from gi_automaton.fishing.Fishing import Fishing
-        from gi_automaton.lazy_macros.BasicAuto import BasicAuto
-        from gi_automaton.ui_navigation.Game import Game
-        from gi_automaton.ui_navigation.keyhints.HiddenDialogueUi import HiddenDialogueUi
-        from gi_automaton.ui_navigation.Navigation import Back
-
         try:
+            from gi_automaton.fishing.Fishing import Fishing
+            from gi_automaton.lazy_macros.BasicAuto import BasicAuto
+            from gi_automaton.ui_navigation.Game import Game
+            from gi_automaton.ui_navigation.keyhints.HiddenDialogueUi import HiddenDialogueUi
+            from gi_automaton.ui_navigation.Navigation import Back
+
             inGame = 1 if Game.UI.PAIMON_ICON.Wait(cls.PIXEL_CHECK_MS, 0, False) else 0
             if inGame:
                 ScreenKeys.Disable()
@@ -61,12 +61,14 @@ class MacroSuites:
                 if lootKey != "":
                     Hotkey("~$*" + lootKey, lambda *_: BasicAuto.LootPress(), "Off")
         except Exception as bindError:
-            # Catching all to prevent raising exceptions when locking the screen; each new error is logged once
+            # Catching all to prevent raising exceptions when locking the screen; each new error is logged once.
+            # A lost capture or game window is expected there; anything else is a bug and must show at INFO.
             frame = traceback.extract_tb(bindError.__traceback__)[-1]
             where = f"{bindError} ({frame.filename}:{frame.lineno})"
             if where != cls.lastBindingError:
                 cls.lastBindingError = where
-                Logger.Log("Contextual bindings: " + where, LogLevel.DEBUG)
+                expected = isinstance(bindError, (OSError, TargetError))
+                Logger.Log("Contextual bindings: " + where, (LogLevel.DEBUG if expected else LogLevel.ERROR))
             return False
 
     @staticmethod
