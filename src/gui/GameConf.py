@@ -193,9 +193,9 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
             GridSection(
                 "GameKeySettings",
                 Kt("section_myriad", "Myriad Melodies"),
-                [Gk("myriad_key_1", "myriad_key_1", "Lane1"), Gk("myriad_key_2", "myriad_key_2", "Lane2")],
-                [Gk("myriad_key_3", "myriad_key_3", "Lane3"), Gk("myriad_key_4", "myriad_key_4", "Lane4")],
-                [Gk("myriad_key_5", "myriad_key_5", "Lane5"), Gk("myriad_key_6", "myriad_key_6", "Lane6")],
+                [Gk("myriad_key_1", "myriad_key_1", "Lane 1"), Gk("myriad_key_2", "myriad_key_2", "Lane 2")],
+                [Gk("myriad_key_3", "myriad_key_3", "Lane 3"), Gk("myriad_key_4", "myriad_key_4", "Lane 4")],
+                [Gk("myriad_key_5", "myriad_key_5", "Lane 5"), Gk("myriad_key_6", "myriad_key_6", "Lane 6")],
             ),
             columns=1,
         ),
