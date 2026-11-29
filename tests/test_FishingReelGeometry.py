@@ -63,8 +63,9 @@ def test_BarAreaIsCentredAndHoldsTheUwqhdBar():
 def test_BarAreaMatchesUpstreamAt169():
     geometry = ComputeGeometry(Region(0, 0, 1920, 1080))
     bar = geometry.BarRect()
-    # Upstream: 595..1300 from the left edge.
+    # Upstream: 595..1300 from the left edge; ours is a few pixels wider each side but as wide to within a pixel or two.
     assert abs(bar.left - 595) <= 15 and abs(bar.right - 1300) <= 15
+    assert abs((bar.right - bar.left) - (1300 - 595)) <= 5
 
 
 def test_IconAreaSitsInTheBottomRightCorner():
@@ -93,4 +94,3 @@ def test_UnknownResolutionIsRefused():
     with pytest.raises(LayoutRefused) as refused:
         BuildLayout(Region(0, 0, 1366, 768))
     assert refused.value.code == ExitCode.UNSUPPORTED_RESOLUTION
-    assert ExitCode.MISSING_TEMPLATES != ExitCode.UNSUPPORTED_RESOLUTION

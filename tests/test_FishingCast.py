@@ -2,7 +2,6 @@ import threading
 import time
 
 from gi_automaton.fishing.Cast import (
-    AIM_START_S,
     CAST_RETRY_S,
     CAST_SETTLE_S,
     FIRST_CAST_SETTLE_S,
@@ -53,13 +52,12 @@ def test_ACastIsOneEvenPullDownWithinTheHold():
     caster, mouse = _Caster()
     started = time.perf_counter()
     caster.Perform(0.0)
-    assert (time.perf_counter() - started) < 1.0
+    elapsed = time.perf_counter() - started
+    assert 0.35 <= elapsed < 1.0
     moves = [call[2] for call in mouse.calls if call[0] == "move"]
-    assert sum(moves) == 100
-    assert all(move > 0 for move in moves)
+    assert moves == [20, 20, 20, 20, 20]
     assert all(call[1] == 0 for call in mouse.calls if call[0] == "move")
     assert (mouse.calls[0], mouse.calls[-1]) == (("down",), ("up",))
-    assert AIM_START_S < 0.4
 
 
 def test_AnAimedCastReplacesTheFixedPull():

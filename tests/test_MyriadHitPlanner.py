@@ -35,8 +35,10 @@ def test_DueIsWhenTheDiscCentreReachesTheHitLine():
     arrival = _Arrival(800.0, 10, lengths=(90, 90, 91))
     due = planner.Plan(arrival, GEOMETRY, now=0.1)
     lastAt, lastEdge = arrival.samples[-1]
-    expected = lastAt + (((GEOMETRY.hitY + 45.0) - lastEdge) / 800.0) + 0.02
-    assert due == pytest.approx(expected, abs=1e-3)
+    assert (lastAt, lastEdge) == pytest.approx((0.09, 572.0))
+    assert GEOMETRY.hitY == 920.0
+    # centre at 572 + 45 px (radius), 393 px from the line at 800 px/s = 0.49125 s, plus the 20 ms offset
+    assert due == pytest.approx(0.60125, abs=1e-3)
 
 
 def test_BeforeAnyDiscIsMeasuredTheDefaultRadiusIsUsed():
@@ -101,12 +103,9 @@ def test_HoldsUseTheirOwnDiscSizeOnceMeasuredAndTheTapsUntilThen():
     planner, _ = _Planner()
     planner.Plan(_Arrival(800.0, 10, lengths=(90,)), GEOMETRY, now=0.0)
     firstHold = _Arrival(800.0, 10, kind=NoteKind.HOLD)
-    lastAt, lastEdge = firstHold.samples[-1]
-    assert planner.Plan(firstHold, GEOMETRY, now=0.0) == pytest.approx(
-        lastAt + (((GEOMETRY.hitY + 45.0) - lastEdge) / 800.0), abs=1e-3)
+    assert planner.Plan(firstHold, GEOMETRY, now=0.0) == pytest.approx(0.58125, abs=1e-3)
     measuredHold = _Arrival(800.0, 10, kind=NoteKind.HOLD, lengths=(100,))
-    assert planner.Plan(measuredHold, GEOMETRY, now=0.0) == pytest.approx(
-        lastAt + (((GEOMETRY.hitY + 50.0) - lastEdge) / 800.0), abs=1e-3)
+    assert planner.Plan(measuredHold, GEOMETRY, now=0.0) == pytest.approx(0.5875, abs=1e-3)
 
 
 def _PressedHold(planner, holdId: int = 7) -> float:
@@ -120,7 +119,9 @@ def test_AHoldEndIsReleasedWhenTheTailCentreReachesTheHitLine():
     end = _Arrival(800.0, 10, kind=NoteKind.HOLD, lane=2, edge=Edge.TRAILING, holdId=7, start=0.3)
     due = planner.Plan(end, GEOMETRY, now=0.4)
     lastAt, lastEdge = end.samples[-1]
-    assert due == pytest.approx(lastAt + (((GEOMETRY.hitY - 50.0) - lastEdge) / 800.0) + 0.02, abs=1e-3)
+    assert (lastAt, lastEdge) == pytest.approx((0.39, 572.0))
+    # tail centre 50 px (radius) above its edge: 298 px from the line at 800 px/s = 0.3725 s, plus the 20 ms offset
+    assert due == pytest.approx(0.7825, abs=1e-3)
     [line] = [text for level, text in logs if (level == "VERBOSE") and ("hold end" in text)]
     assert line.startswith("lane 3 hold end: 10 samples, fit 800 px/s residual 0.00 px, using 800 px/s (own fit), ")
     assert f"clear gap 150 px, edge y {lastEdge:.0f}, hold {(due - pressed) * 1000:.0f} ms, release lead " in line

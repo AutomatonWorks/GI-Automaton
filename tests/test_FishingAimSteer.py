@@ -102,15 +102,27 @@ def test_SteersASlowCameraAsWell():
     assert abs(_RingToFish(game) - LEAD_PX) < 10.0
 
 
-def test_NeverCastsOffTheWater():
-    mouse = HeldMouse()
-    game = Game(mouse, water=[[-0.41, 0.0], [-0.04, -0.2]], ring=[[0.0, 0.0], [0.0, -0.135]], fishOffset=(20, 60),
+def _EdgeGame(mouse, fishOffset):
+    return Game(mouse, water=[[-0.41, 0.0], [-0.04, -0.2]], ring=[[0.0, 0.0], [0.0, -0.135]], fishOffset=fishOffset,
                 offWater=lambda total: total[1] > 300)
-    steerer = _Run(game)
+
+
+def test_ACastNearTheWaterEdgeStaysOnTheWater():
+    mouse = HeldMouse()
+    steerer = _Run(_EdgeGame(mouse, (20, 0)))
     assert steerer.finished
-    # Cast on the water, or back at the starting aim for an unaimed cast
-    assert (not mouse.held) or (steerer.fallBack and (not mouse.total.any()))
-    assert mouse.total[1] <= 300
+    assert (not mouse.held) and (not steerer.fallBack)
+    assert 200 < mouse.total[1] <= 300
+    assert "on target" in steerer.status
+
+
+def test_AFishPastTheWaterEdgeFallsBackToTheStartingAimUncast():
+    mouse = HeldMouse()
+    steerer = _Run(_EdgeGame(mouse, (20, 60)))
+    assert steerer.finished
+    assert steerer.fallBack
+    assert mouse.held
+    assert not mouse.total.any()
 
 
 def test_NoFishLeavesTheCastToTheCallerFromTheStartingAim():

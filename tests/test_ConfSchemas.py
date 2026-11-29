@@ -122,11 +122,21 @@ def test_EveryGameKeyTheAutomatonReadsHasADefaultAndAKeybindsRow(qapp, tmp_path)
 
 
 def test_SchemaBuildersArePure(qapp):
-    a = GeneralSchema(FAKE_LANGUAGES, "English", [[1, "x"]])
-    b = KeybindsSchema()
-    assert a[0].sections[0].section == "General"
-    assert b[-2].sections[0].section == "GameKeySettings"
-    assert b[-1].sections[0].section == "QoLKeys"
+    general = GeneralSchema(FAKE_LANGUAGES, "English", [[1, "x"]])
+    keybinds = KeybindsSchema()
+    labels = [tab.label for tab in keybinds]
+    sectionCount = len(keybinds[0].sections)
+
+    assert general[0].sections[0].section == "General"
+    assert KeybindsSchema() == keybinds
+    assert KeybindsSchema() is not keybinds
+    assert KeybindsSchema()[0] is not keybinds[0]
+
+    keybinds[0].sections.clear()
+    keybinds.pop()
+    fresh = KeybindsSchema()
+    assert [tab.label for tab in fresh] == labels
+    assert len(fresh[0].sections) == sectionCount
 
 
 def test_OldConfKeepsItsExePathsUnderTheExeKeys(tmp_path):

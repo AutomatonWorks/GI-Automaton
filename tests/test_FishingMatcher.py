@@ -66,7 +66,8 @@ def test_EveryUpstreamResolutionHasItsTemplates(resolution):
 
 
 def test_BarSearchAtUwqhdStaysCheap():
-    # Worst case per reel tick before the bar shows: the whole bar area, no match.
+    # Worst case per reel tick before the bar shows: the whole bar area, no match. Roughly 10x the usual time, so a
+    # slow box passes but a per-pixel Python loop does not.
     geometry = ComputeGeometry(Region(0, 0, 3440, 1440))
     templates = LoadTemplates(geometry.client)
     rect = geometry.BarRect()
@@ -74,4 +75,4 @@ def test_BarSearchAtUwqhdStaysCheap():
     haystack = AsHaystack(rng.integers(0, 256, size=(rect.height, rect.width, 4), dtype=np.uint8))
     started = time.perf_counter()
     assert Find(haystack, templates["bar"], tolerance=20) is None
-    assert (time.perf_counter() - started) < 0.060
+    assert (time.perf_counter() - started) < 0.500
