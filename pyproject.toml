@@ -1,6 +1,6 @@
 [project]
 name = "gi-automaton"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Genshin Impact automaton"
 requires-python = ">=3.14"
 dependencies = ["automaton-commons>=2.16.6", "automaton-gui>=0.1.6", "yorha>=0.2.0", "numpy>=2.0", "mss>=10.2", "opencv-python-headless>=4.10"]
@@ -9,13 +9,16 @@ dependencies = ["automaton-commons>=2.16.6", "automaton-gui>=0.1.6", "yorha>=0.2
 gi-automaton = "gi_automaton.Main:Main"
 
 [tool.uv.sources]
-automaton-commons = { git = "https://github.com/AutomatonWorks/commons", branch = "main" }
-automaton-gui = { git = "https://github.com/AutomatonWorks/GUI", branch = "main" }
-yorha = { git = "https://github.com/AutomatonWorks/Yorha", branch = "main" }
+automaton-commons = { path = "../commons", editable = true }
+automaton-gui = { path = "../GUI", editable = true }
+yorha = { path = "../Yorha", editable = true }
 
 [build-system]
 requires = ["setuptools>=80"]
 build-backend = "setuptools.build_meta"
+
+[tool.setuptools.dynamic]
+version = { file = "src/VERSION" }
 
 [tool.setuptools.package-data]
 gi_automaton = ["VERSION", ".img/*"]
