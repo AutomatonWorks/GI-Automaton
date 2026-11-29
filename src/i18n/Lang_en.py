@@ -105,6 +105,13 @@ class Lang_en:
         "gui.config_menu.lock_group.Miliastra": "Miliastra",
         "gui.config_menu.github_repo": "GitHub repository",
         "gui.config_menu.open_log_file": "Open log file",
+        "gui.config_menu.about": "About",
+        "gui.about.window_title": "Genshin Automaton | About",
+        "gui.about.version": "Version {version}",
+        "gui.about.dependencies": "Dependencies",
+        "gui.about.copy": "Copy",
+        "gui.about.close": "Close",
+        "gui.about.copied": "Versions copied",
 
         "gui.ini_editor.placeholder": "Select an option",
         "gui.ini_editor.save": "Save",
