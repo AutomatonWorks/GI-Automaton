@@ -89,10 +89,10 @@ class LoginManager(LoginCore):
         return cls.LOGOUT_ICON.Wait(delay, 0, LoggerModule.LOG_WAIT)
 
     @classmethod
-    def IsInGame(cls, delay):
+    def InGameScreen(cls):
         from gi_automaton.ui_navigation.Game import Game
 
-        return IsInScreen(Game.UI.IN_GAME, delay)
+        return Game.UI.IN_GAME
 
     @classmethod
     def LeaveToLoginScreen(cls):
