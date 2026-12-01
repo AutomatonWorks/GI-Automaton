@@ -9,7 +9,7 @@ from gi_automaton.miliastra.XPFarmAuto import XPFarmAuto
 from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.utils.Key import Key
 from gi_automaton.utils.Lock import Lock
-from yorha import Sleep
+from yorha import Checkpoint, Sleep
 
 
 class MiliastraFarm(Miliastra):
@@ -106,6 +106,7 @@ class MiliastraFarm(Miliastra):
             cls.StartMWStage()
             index = 0
             while True:
+                Checkpoint()
                 index += 1
                 StatusOverlay.Step(Locale.Get("miliastra.step_farming_run").format(index=index))
                 Logger.Log(f"Miliastra Auto Farm iteration {index}", LogLevel.INFO)

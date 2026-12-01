@@ -11,7 +11,7 @@ from gi_automaton.fishing.FishingOverlay import FishingOverlay
 from gi_automaton.fishing.FishingSpot import FishingSpot
 from gi_automaton.fishing.Options import Options
 from gi_automaton.ui_navigation.WorldClock import WorldClock
-from yorha import Hotkey, RequestStop, Sleep, WinExist
+from yorha import Checkpoint, Hotkey, RequestStop, Sleep, WinExist
 
 # Basic: the bot (fishing/Bot.py) only plays the reel minigame; the player casts and changes bait.
 # Advanced: fishes on its own: the bot casts whenever the rod is ready (a short hold that pulls the aim
@@ -96,6 +96,7 @@ class Fishing:
         refills = 0
         FishingBait.ForgetFailed()
         while True:
+            Checkpoint()
             cls._reelsBefore = cls._reels
             if not cls._Fish(gameHwnd):
                 return

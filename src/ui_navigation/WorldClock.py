@@ -10,7 +10,7 @@ from automaton_commons.utils.Logger import Logger, LogLevel
 from gi_automaton.screen.Offset import Offset
 from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.ui_navigation.Navigation import Back
-from yorha import MouseMove, Send, TickCount
+from yorha import Checkpoint, MouseMove, Send, TickCount
 
 # The world clock (Paimon menu, left column under the mail): skips the time of day forward.
 # The dial runs 12:00 at the top, 18:00 right, 00:00 bottom and 06:00 left; the hand only turns clockwise
@@ -126,6 +126,7 @@ class WorldClock:
         icons = [cls.NOON_ICON, cls.SUNRISE_ICON, cls.SUNSET_ICON, cls.MOON_ICON]
         deadline = TickCount() + cls.SCREEN_TIMEOUT_MS
         while True:
+            Checkpoint()
             off = 0
             for icon in icons:
                 off += 0 if cls._IsLit(icon) else 1
