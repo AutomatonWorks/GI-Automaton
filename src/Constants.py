@@ -9,9 +9,9 @@ class App:
     minCommons = "2.36.0"
     ZOOM_AMOUNT = 70
     ZOOM_MAX_AMOUNT = 200
-    # Genshin has no exclamation-mark detection and publishes no event calendar
+    # Genshin has no exclamation-mark detection
     exclamationColor = ""
-    calendarUrl = ""
+    calendarUrl = "https://raw.githubusercontent.com/AutomatonWorks/API/main/gi-calendar.json"
 
 
 class Ini:

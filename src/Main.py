@@ -29,10 +29,12 @@ from automaton_commons.utils import (
 from automaton_commons.utils import (
     AppVersion,
     BasicAutoCore,
+    CalendarUpdate,
     ImageLoader,
     IniUpdater,
     LauncherCore,
     MacroStack,
+    Reminder,
     ReportCore,
 )
 from automaton_commons.utils import (
@@ -67,6 +69,7 @@ from gi_automaton.types.LaunchOption import LaunchOption
 from gi_automaton.types.StageDatabase import StageDatabase
 from gi_automaton.types.StageTypeDatabase import StageTypeDatabase
 from gi_automaton.types.State import State
+from gi_automaton.utils.BountyWarning import BountyWarning
 from gi_automaton.utils.Key import Key
 from gi_automaton.utils.Lock import Lock
 from gi_automaton.utils.Report import GlobalReport
@@ -83,8 +86,10 @@ def AssignHosts() -> None:
     FileHelperModule.App = Constants.App
     FileHelperModule.Ini = Constants.Ini
     confFile = FileHelper.GetConfFileLocation()
-    for module in (BasicAutoCore, DevModeModule, ReportCore, LaunchFlowModule):
+    for module in (BasicAutoCore, DevModeModule, ReportCore, Reminder, LaunchFlowModule):
         module.CONF_FILE = confFile
+    CalendarUpdate.CALENDAR_URL = Constants.App.calendarUrl
+    Reminder.BOUNTY_IDS = BountyWarning.IDS
     LocaleModule.Lang_en = Lang_en
     MacroStack.GlobalReport = GlobalReport
     LibCommon.ResetRules = ResetRules
@@ -292,13 +297,14 @@ def RegisterHotkeys() -> None:
 # Script initialization (the AHK auto-execute section)
 # =======================================
 def Startup() -> None:
+    CalendarUpdate.Start()
     try:
         AppBootstrap.Run({
             "modsId": "GIMI",
             "afterTimers": RegisterGameTimers,
         })
         AppBootstrap.perf.Lap("AppBootstrap.run end")
-        LaunchFlow.Configure({"run": RunLaunchMode})
+        LaunchFlow.Configure({"run": RunLaunchMode, "beforeMenu": BountyWarning.ShowOnce})
         _AssignGameHost()
 
         AppBootstrap.perf.Lap("LaunchFlow.configure")

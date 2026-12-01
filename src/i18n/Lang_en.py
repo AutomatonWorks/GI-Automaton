@@ -1,6 +1,13 @@
 class Lang_en:
     STRINGS = {
 
+        "bounty_warning.title": "Drop bonus event",
+        "bounty_warning.message": "A drop bonus event is running:\n\n{1}\nSpend your Original Resin there while it lasts.",
+        "reminder.bounty.LeyLineOverflow": "Ley Line Overflow: Blossoms of Wealth and Revelation",
+        "reminder.bounty.OverflowingAbundance": "Overflowing Abundance: Talent and Weapon Ascension domains",
+        "reminder.bounty.OverflowingMastery": "Overflowing Mastery: Talent domains",
+        "reminder.bounty.OverflowingFavor": "Overflowing Favor: Artifact domains",
+
         "screen.weapon_selection": "Weapon Selection",
         "screen.artifact_recommendations": "Artifact Recommendations",
         "screen.events_overview": "Events Overview",
