@@ -21,6 +21,7 @@ from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n import Locale as LocaleModule
 from automaton_commons.i18n.Locale import Locale
+from automaton_commons.remote import RemoteCli, RemoteSchema
 from automaton_commons.types import StageDatabaseCore
 from automaton_commons.utils import (
     AppBootstrap as AppBootstrapModule,
@@ -56,7 +57,7 @@ from automaton_commons.utils.LaunchFlow import LaunchFlow
 from automaton_commons.utils.Logger import Logger, LogLevel
 from automaton_commons.utils.SettingsCache import SettingsCache
 from gi_automaton import Constants
-from gi_automaton.gui.ConfigPayload import ConfigBlock
+from gi_automaton.gui.ConfigPayload import AccountForm, ConfigBlock
 from gi_automaton.gui.MacroMenu import MacroMenu
 from gi_automaton.gui.StageSelectLogic import StageSelectHooks
 from gi_automaton.i18n.Lang_en import Lang_en
@@ -113,6 +114,7 @@ def AssignHosts() -> None:
     StageSelectCore.StageDatabase = StageDatabase
     StageSelectCore.StageTypeDatabase = StageTypeDatabase
     StageSelectCore.configBlock = ConfigBlock
+    RemoteSchema.AccountGroups = AccountForm
 
 
 # Game is in ui_navigation, which LauncherCore needs only once a macro runs
@@ -332,6 +334,9 @@ def Main() -> int:
     from automaton_gui.App import BuildApp, GuiHost
 
     AssignHosts()
+    # the manager's agent changing settings while the app is closed: answer and exit, before anything else starts
+    if RemoteCli.IsRun():
+        return RemoteCli.Run()
     app = BuildApp()
     app.setQuitOnLastWindowClosed(False)
     # a reload's new copy got here while the old one exited; from here on the two would share things
