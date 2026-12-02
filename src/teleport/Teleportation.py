@@ -64,14 +64,11 @@ class Teleportation:
             if IsInScreen(Game.UI.IN_GAME, 2000) and Bag.DIALOGUE_BOX.Wait(500):
                 SendKey(Key.Interact)
                 Sleep(3000)
-                if destination == "Teyvat":
-                    if IsInScreen(Game.UI.IN_GAME, 20000):
-                        Logger.Log("Reached " + destination + ".", LogLevel.DEBUG)
-                        return
-                elif destination == "Teapot":
-                    if IsInScreen(Game.UI.IN_TEAPOT, 20000):
-                        Logger.Log("Reached " + destination + ".", LogLevel.DEBUG)
-                        return
+                arrivedInTeyvat = (destination == "Teyvat") and IsInScreen(Game.UI.IN_GAME, 20000)
+                arrivedInTeapot = (destination == "Teapot") and IsInScreen(Game.UI.IN_TEAPOT, 20000)
+                if arrivedInTeyvat or arrivedInTeapot:
+                    Logger.Log("Reached " + destination + ".", LogLevel.DEBUG)
+                    return
         Logger.Log(destination + " cant be accessed.", LogLevel.DEBUG)
         if destination == "Teapot":
             try:

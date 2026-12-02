@@ -144,17 +144,17 @@ def MakeFrame(spans: list[Span], geometry: Geometry = GEOMETRY, capturedAt: floa
 
 
 def MakeOptions(**overrides) -> Options:
-    values = dict(
-        gameHwnd=1,
-        keys=(16, 31, 32, 36, 37, 38),
-        hitOffsetMs=0,
-        tapMs=5,
-        holdTimeoutMs=30000,
-        calibratePng=None,
-        frameDumpDir=None,
-        misses=0,
-        missesExtra=0,
-    )
+    values = {
+        "gameHwnd": 1,
+        "keys": (16, 31, 32, 36, 37, 38),
+        "hitOffsetMs": 0,
+        "tapMs": 5,
+        "holdTimeoutMs": 30000,
+        "calibratePng": None,
+        "frameDumpDir": None,
+        "misses": 0,
+        "missesExtra": 0,
+    }
     values.update(overrides)
     return Options(**values)
 

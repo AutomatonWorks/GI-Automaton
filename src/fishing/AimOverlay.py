@@ -1,5 +1,6 @@
 """Dev overlay: what the fishing aim sees, drawn over the game (FishingOverlayHK)."""
 
+import itertools
 import threading
 import time
 
@@ -153,7 +154,7 @@ class AimOverlay(QtWidgets.QWidget):
                 continue
             painter.setPen(QtGui.QPen(TRACK_COLOR, 0.6))
             path = track.path[-PATH_SHOWN:]
-            for start, end in zip(path, path[1:]):
+            for start, end in itertools.pairwise(path):
                 painter.drawLine(QtCore.QPointF(*start), QtCore.QPointF(*end))
             position = QtCore.QPointF(track.x, track.y)
             painter.drawEllipse(position, 6, 6)

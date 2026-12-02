@@ -1,3 +1,4 @@
+import itertools
 import math
 
 import pytest
@@ -83,7 +84,7 @@ def test_RepeatedGameFramesNeitherLoseNorDoubleANote(speed, leastSamples):
         assert len(arrival.samples) >= leastSamples
         # Only the first grab of each game frame is kept.
         times = [at for at, _ in arrival.samples]
-        assert all((later - earlier) > (GAME_FRAME_S / 2) for earlier, later in zip(times, times[1:]))
+        assert all((later - earlier) > (GAME_FRAME_S / 2) for earlier, later in itertools.pairwise(times))
 
 
 def test_ANoteAlreadyInsideTheBandWhenTrackingStartsIsKept():

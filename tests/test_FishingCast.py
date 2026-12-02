@@ -28,7 +28,10 @@ class FakeMouse:
         return True
 
 
-def _Caster(tuning: CastTuning = CastTuning(holdS=0.4, down=100)) -> tuple[AutoCaster, FakeMouse]:
+TEST_TUNING = CastTuning(holdS=0.4, down=100)
+
+
+def _Caster(tuning: CastTuning = TEST_TUNING) -> tuple[AutoCaster, FakeMouse]:
     mouse = FakeMouse()
     return AutoCaster(mouse, threading.Event(), lambda _level, _text: None, tuning), mouse
 

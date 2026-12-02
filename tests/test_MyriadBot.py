@@ -67,7 +67,7 @@ def _AssertReleasedOnTime(keys: FakeKeys, holds: list[FakeNote]) -> None:
 
 
 def test_ClosedGateSendsNothing(rig):
-    bot, keys, capture, _ = rig
+    _, keys, capture, _ = rig
     capture.notes = [_Note(0, leadS=0.3)]
     time.sleep(0.5)
     assert keys.events == []
@@ -137,7 +137,7 @@ def test_TwoHoldsInOneLaneAreBothHeldAndReleased(rig):
 
 
 def test_BurstColourBelowTheBandAndStillColourInItTriggerNothing(rig):
-    bot, keys, capture, logs = rig
+    bot, keys, capture, _ = rig
     burst = (1, GEOMETRY.hitY - 180, GEOMETRY.hitY + 60, TAP_RGB)
     stillInBand = (4, GEOMETRY.bandTopY + 50, GEOMETRY.bandTopY + 120, TAP_RGB)
     capture.still = [burst, stillInBand]

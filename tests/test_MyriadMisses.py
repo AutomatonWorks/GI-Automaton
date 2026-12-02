@@ -1,3 +1,4 @@
+import itertools
 import random
 
 from gi_automaton.myriad_melodies.Misses import MAX_NOTES_BETWEEN, MIN_NOTES_BETWEEN, MissPlan
@@ -14,7 +15,7 @@ def test_ZeroMissesPlaysEveryNote():
 def test_MissesAreCappedAndSpreadOut():
     missed = _Missed(MissPlan(3, 0, random.Random(7)), 1000)
     assert len(missed) == 3
-    playedBetween = [missed[0]] + [(later - earlier) - 1 for earlier, later in zip(missed, missed[1:])]
+    playedBetween = [missed[0]] + [(later - earlier) - 1 for earlier, later in itertools.pairwise(missed)]
     assert all(MIN_NOTES_BETWEEN <= played <= MAX_NOTES_BETWEEN for played in playedBetween)
 
 
