@@ -275,10 +275,10 @@ def _ToggleFishingOverlay(*_) -> None:
 def RegisterHotkeys() -> None:
     from automaton_commons.screen.ScreenKeys import ScreenKeys
     from gi_automaton.suites.MacroSuites import MacroSuites
+    from gi_automaton.testing.Tests import TestFunction
 
     IniValidator.MakeHotkey(HotkeyDefs())
-    # The AHK source build registered app.testing's TestFunction here; that test code is not part of the port.
-    DevMode.RegisterHotkeys(lambda *_: "")
+    DevMode.RegisterHotkeys(_Run("Test function", TestFunction))
     if DevMode.IsEnabled():
         IniValidator.MakeHotkey([
             {"name": "FishingOverlayHK", "default": "!f", "opt": "P10 T1", "func": _ToggleFishingOverlay},
