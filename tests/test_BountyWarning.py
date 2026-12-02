@@ -20,14 +20,15 @@ DAY = 86400
 
 def Event(eventID, startOffset, endOffset, multiplier=2):
     now = int(time.time())
-    return {"id": eventID, "kind": "bounty", "title": "Ignored title", "post_id": "1", "multiplier": multiplier,
+    return {"id": eventID, "title": "Ignored title", "post_id": "1", "multiplier": multiplier,
             "start": {"utc": now + startOffset}, "end": {"utc": now + endOffset}}
 
 
-def WriteCalendar(events):
+def WriteCalendar(bounties):
     now = int(time.time())
-    root = {"schema": 1, "game": "gi", "version": "7.2", "revision": 1,
-            "patch": {"start": now - (10 * DAY), "end": now + (30 * DAY)}, "upcoming": None, "events": events}
+    root = {"schema": 2, "game": "gi", "version": "7.2", "revision": 1,
+            "patch": {"start": now - (10 * DAY), "end": now + (30 * DAY)}, "upcoming": None,
+            "events": [], "banners": [], "store": [], "bounties": bounties, "battlepasses": []}
     with open(FileHelper.GetCalendarFileLocation(), "w", encoding="utf-8") as file:
         json.dump(root, file)
 

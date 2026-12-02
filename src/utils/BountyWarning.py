@@ -27,7 +27,7 @@ class BountyWarning:
         if calendar is None:
             return ""
         live = {}
-        for event in EventCalendar.Events(calendar, "bounty"):
+        for event in EventCalendar.Events(calendar, "bounties"):
             if EventCalendar.IsActive(event):
                 live[event.get("id")] = event.get("multiplier", 0)
 
