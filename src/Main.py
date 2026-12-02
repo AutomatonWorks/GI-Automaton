@@ -184,14 +184,9 @@ def RunLaunchMode(launchMode, stageChosen) -> None:
         LaunchFlow.ShowMenu()
     elif launchMode == LaunchOption.LAUNCH:
         Logger.Log("Launch Mode selected: Just Launch the game", LogLevel.INFO)
-        # The exit timer must not fire while the game process is still starting up
-        AppBootstrap.PauseExitTimer()
         fpsUnlocker = SettingsCache.Read(FileHelper.GetConfFileLocation(), Constants.Ini.Config.Section.GENERAL,
                                          "fps_unlocker_exe", "")
-        try:
-            GameLaunch.Start(lambda: LauncherSuites.LaunchGame(), LaunchFlow.MenuFn, [fpsUnlocker])
-        finally:
-            AppBootstrap.ResumeExitTimer()
+        GameLaunch.Start(lambda: LauncherSuites.LaunchGame(), LaunchFlow.MenuFn, [fpsUnlocker])
     elif launchMode == LaunchOption.LAUNCH_LOGIN:
         Logger.Log("Launch Mode selected: Launch + Enter the game", LogLevel.INFO)
         StatusOverlay.RunMacro(buttons[LaunchOption.LAUNCH_LOGIN]["label"], lambda: LauncherSuites.EnterGame())
