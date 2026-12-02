@@ -179,27 +179,28 @@ def RegisterScreenKeys() -> None:
 # =======================================
 def RunLaunchMode(launchMode, stageChosen) -> None:
     buttons = LaunchOption.BUTTONS
-    if launchMode == LaunchOption.LAUNCH_GUI:
-        Logger.Log("Launch Mode selected: Launch menu", LogLevel.INFO)
-        LaunchFlow.ShowMenu()
-    elif launchMode == LaunchOption.LAUNCH:
-        Logger.Log("Launch Mode selected: Just Launch the game", LogLevel.INFO)
-        fpsUnlocker = SettingsCache.Read(FileHelper.GetConfFileLocation(), Constants.Ini.Config.Section.GENERAL,
-                                         "fps_unlocker_exe", "")
-        GameLaunch.Start(lambda: LauncherSuites.LaunchGame(), LaunchFlow.MenuFn, [fpsUnlocker])
-    elif launchMode == LaunchOption.LAUNCH_LOGIN:
-        Logger.Log("Launch Mode selected: Launch + Enter the game", LogLevel.INFO)
-        StatusOverlay.RunMacro(buttons[LaunchOption.LAUNCH_LOGIN]["label"], lambda: LauncherSuites.EnterGame())
-    elif launchMode == LaunchOption.BASIC_AUTO:
-        Logger.Log("Launch Mode selected: Launch + Enter + BP", LogLevel.INFO)
-        StatusOverlay.RunMacro(buttons[LaunchOption.BASIC_AUTO]["label"], lambda: LauncherSuites.PlayGame_BASIC())
-    elif launchMode == LaunchOption.MW_AND_BASIC:
-        Logger.Log("Launch Mode selected: Launch + Enter + BP + Miliastra", LogLevel.INFO)
-        StatusOverlay.RunMacro(buttons[LaunchOption.MW_AND_BASIC]["label"],
-                               lambda: LauncherSuites.PlayGame_BasicMiliastra())
-    else:
-        Logger.Log("No valid mode found, opening the launch menu.", LogLevel.INFO)
-        LaunchFlow.ShowMenu()
+    match launchMode:
+        case LaunchOption.LAUNCH_GUI:
+            Logger.Log("Launch Mode selected: Launch menu", LogLevel.INFO)
+            LaunchFlow.ShowMenu()
+        case LaunchOption.LAUNCH:
+            Logger.Log("Launch Mode selected: Just Launch the game", LogLevel.INFO)
+            fpsUnlocker = SettingsCache.Read(FileHelper.GetConfFileLocation(), Constants.Ini.Config.Section.GENERAL,
+                                             "fps_unlocker_exe", "")
+            GameLaunch.Start(lambda: LauncherSuites.LaunchGame(), LaunchFlow.MenuFn, [fpsUnlocker])
+        case LaunchOption.LAUNCH_LOGIN:
+            Logger.Log("Launch Mode selected: Launch + Enter the game", LogLevel.INFO)
+            StatusOverlay.RunMacro(buttons[LaunchOption.LAUNCH_LOGIN]["label"], lambda: LauncherSuites.EnterGame())
+        case LaunchOption.BASIC_AUTO:
+            Logger.Log("Launch Mode selected: Launch + Enter + BP", LogLevel.INFO)
+            StatusOverlay.RunMacro(buttons[LaunchOption.BASIC_AUTO]["label"], lambda: LauncherSuites.PlayGame_BASIC())
+        case LaunchOption.MW_AND_BASIC:
+            Logger.Log("Launch Mode selected: Launch + Enter + BP + Miliastra", LogLevel.INFO)
+            StatusOverlay.RunMacro(buttons[LaunchOption.MW_AND_BASIC]["label"],
+                                   lambda: LauncherSuites.PlayGame_BasicMiliastra())
+        case _:
+            Logger.Log("No valid mode found, opening the launch menu.", LogLevel.INFO)
+            LaunchFlow.ShowMenu()
 
 
 def _Run(label: str, fn):

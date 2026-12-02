@@ -148,22 +148,23 @@ class Game:
             Sleep(2000)
 
         # MILIASTRA
-        if endScreen == 100:
-            # Advantages: None - Just the default
-            Logger.Log(logMsg + "InGame Miliastra.", LogLevel.DEBUG)
-            if (not IsInScreen(Miliastra.PAIMON_ICON, 1000)) and IsInScreen(Game.UI.IN_GAME, 1000):
-                Miliastra.EnterMiliastra()
-        # TEYVAT
-        elif endScreen == 1:
-            # Advantages: Direct TP Access, Battery in view, Low CPU usage
-            Logger.Log(logMsg + "Map.", LogLevel.DEBUG)
-            SendKey(Key.Map)
-        elif endScreen == 2:
-            # Advantages: Event Information, Low CPU usage
-            Logger.Log(logMsg + "Events.", LogLevel.DEBUG)
-            SendKey(Key.Events)
-        else:
-            # Advantages: None - Just the default
-            Logger.Log(logMsg + "InGame.", LogLevel.DEBUG)
+        match endScreen:
+            case 100:
+                # Advantages: None - Just the default
+                Logger.Log(logMsg + "InGame Miliastra.", LogLevel.DEBUG)
+                if (not IsInScreen(Miliastra.PAIMON_ICON, 1000)) and IsInScreen(Game.UI.IN_GAME, 1000):
+                    Miliastra.EnterMiliastra()
+            # TEYVAT
+            case 1:
+                # Advantages: Direct TP Access, Battery in view, Low CPU usage
+                Logger.Log(logMsg + "Map.", LogLevel.DEBUG)
+                SendKey(Key.Map)
+            case 2:
+                # Advantages: Event Information, Low CPU usage
+                Logger.Log(logMsg + "Events.", LogLevel.DEBUG)
+                SendKey(Key.Events)
+            case _:
+                # Advantages: None - Just the default
+                Logger.Log(logMsg + "InGame.", LogLevel.DEBUG)
 
         FileHelper.WriteEndStatus(status)
