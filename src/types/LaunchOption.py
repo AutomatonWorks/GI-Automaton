@@ -11,8 +11,8 @@ class LaunchOption(LaunchOptionCore):
     LAUNCH_GUI = 0
     LAUNCH = 1
     LAUNCH_LOGIN = 2
-    BASIC_AUTO = 3
-    MW_AND_BASIC = 4
+    DAILIES = 3
+    DAILIES_MILIASTRA = 4
 
     # id -> {key, label, tip, ...}, fields described in LaunchOptionCore. Order here is the launch menu order.
     BUTTONS = {
@@ -20,8 +20,8 @@ class LaunchOption(LaunchOptionCore):
             "tip": "Just starts Genshin and stops at the login screen so you can log in yourself."},
         LAUNCH_LOGIN: {"key": "log_in", "endsInGame": True, "label": "Log in",
             "tip": "Starts Genshin, logs in and leaves you in the open world."},
-        BASIC_AUTO: {"key": "dailies", "label": "Do dailies",
+        DAILIES: {"key": "dailies", "label": "Do dailies",
             "tip": "Starts Genshin, logs in and claims your Battle Pass and mail."},
-        MW_AND_BASIC: {"key": "dailies_miliastra", "label": "Do dailies + Miliastra",
+        DAILIES_MILIASTRA: {"key": "dailies_miliastra", "label": "Do dailies and Miliastra",
             "tip": "Starts Genshin, logs in, claims Battle Pass and mail, then runs the Miliastra combo."},
     }

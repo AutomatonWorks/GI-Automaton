@@ -11,7 +11,7 @@ class Report(ReportCore):
     MILIASTRA_EXP = ReportCore.listPrefix + "Miliastra EXP"
     MILIASTRA_SKIPPED = ReportCore.listPrefix + "Miliastra skipped, "
 
-    FULL_AUTO = "\n" + ReportCore.comboMacroPrefix + "Full Auto"
+    DAILIES_MILIASTRA = "\n" + ReportCore.comboMacroPrefix + "Do dailies and Miliastra"
     MILIASTRA_COMBO = "\n" + ReportCore.comboMacroPrefix + "Miliastra Combo"
 
 

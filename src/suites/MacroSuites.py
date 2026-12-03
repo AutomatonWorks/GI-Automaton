@@ -176,9 +176,10 @@ class MacroSuites:
             return False
         return Forge.DoForge()
 
+    # Katheryne, then battle pass and mail, from anywhere in the open world.
     # Use from anywhere after completing dailies. Will tp to the configured Kath.
     @classmethod
-    def BasicAutomaton(cls):
+    def DoDailies(cls):
         from gi_automaton.dailies.BattlePass import BattlePass
         from gi_automaton.dailies.Mail import Mail
 
@@ -191,12 +192,13 @@ class MacroSuites:
             BattlePass.ClaimBattlePass()
             StatusOverlay.Step(Locale.Get("step.mail"))
             Mail.ClaimAllMail()
-        GlobalReport.Add(Report.BASIC_AUTO)
+        GlobalReport.Add(Report.DAILIES_ONLY)
         GlobalReport.EndReport()
 
+    # Katheryne, battle pass and mail, then the Miliastra raiment, outfit and battle pass rewards.
     # Use from anywhere after completing dailies. Will tp to the configured Kath.
     @classmethod
-    def FullAutomaton(cls):
+    def DoDailiesMiliastra(cls):
         from gi_automaton.dailies.BattlePass import BattlePass
         from gi_automaton.dailies.Mail import Mail
         from gi_automaton.miliastra.Miliastra import Miliastra
@@ -226,5 +228,5 @@ class MacroSuites:
                 MiliastraRewards.ClaimBattlePass()
                 Miliastra.LeaveMiliastra()
                 cls.ReportMiliastra(True, extraWasFree)
-        GlobalReport.Add(Report.FULL_AUTO)
+        GlobalReport.Add(Report.DAILIES_MILIASTRA)
         GlobalReport.EndReport()

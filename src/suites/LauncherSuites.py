@@ -48,13 +48,14 @@ class LauncherSuites(LauncherCore):
     def HelperPaths(cls) -> list:
         return [cls._FpsUnlocker()]
 
+    # Launch the game and log in, then claim battle pass and mail, ending in the open world.
     @classmethod
-    def PlayGame_BASIC(cls) -> None:
+    def PlayGameDailies(cls) -> None:
         from gi_automaton.dailies.BattlePass import BattlePass
         from gi_automaton.dailies.Mail import Mail
         from gi_automaton.ui_navigation.Game import Game
 
-        Logger.Log("------------------Launching the Basic suite! (via EnterGame)---------------", LogLevel.DEBUG)
+        Logger.Log("-----------------Launching PlayGameDailies! (via EnterGame)-----------------", LogLevel.DEBUG)
 
         # Entering the game
         StatusOverlay.Step(Locale.Get("step.entering_game"))
@@ -70,7 +71,7 @@ class LauncherSuites(LauncherCore):
             GlobalReport.EndReport()
             return
 
-        # Doing the BasicAutomaton
+        # Doing the dailies
         GlobalReport.Clear()
         try:
             # Doing the Macros
@@ -81,7 +82,7 @@ class LauncherSuites(LauncherCore):
 
             # Ending in a specified screen OR ending in InGame to allow more macros afterwards
             Game.EndScreen()
-            GlobalReport.Add(Report.BASIC_AUTO)
+            GlobalReport.Add(Report.DAILIES_ONLY)
             GlobalReport.EndReport()
 
         except Exception as e:
@@ -95,15 +96,16 @@ class LauncherSuites(LauncherCore):
             GlobalReport.AddError(e)
             GlobalReport.EndReport()
 
-        Logger.Log("--------------------Finished Basic suite! (via EnterGame)------------------", LogLevel.DEBUG)
+        Logger.Log("-------------------Finished PlayGameDailies! (via EnterGame)-----------------", LogLevel.DEBUG)
 
+    # Launch the game and log in, then claim battle pass and mail and run the Miliastra combo.
     @classmethod
-    def PlayGame_BasicMiliastra(cls) -> None:
+    def PlayGameDailiesMiliastra(cls) -> None:
         from gi_automaton.dailies.BattlePass import BattlePass
         from gi_automaton.dailies.Mail import Mail
         from gi_automaton.ui_navigation.Game import Game
 
-        Logger.Log("-----------Launching the Basic + Miliastra suite! (via EnterGame)-----------", LogLevel.DEBUG)
+        Logger.Log("-------Launching PlayGameDailiesMiliastra! (via EnterGame)-------", LogLevel.DEBUG)
 
         # Entering the game
         StatusOverlay.Step(Locale.Get("step.entering_game"))
@@ -119,7 +121,7 @@ class LauncherSuites(LauncherCore):
             GlobalReport.EndReport()
             return
 
-        # Doing the BasicAutomaton
+        # Doing the dailies and Miliastra
         GlobalReport.Clear()
         try:
             # Doing the Macros
@@ -132,7 +134,7 @@ class LauncherSuites(LauncherCore):
 
             # Ending in a specified screen OR ending in InGame to allow more macros afterwards
             Game.EndScreen()
-            GlobalReport.Add(Report.BASIC_AUTO)
+            GlobalReport.Add(Report.DAILIES_MILIASTRA)
             GlobalReport.EndReport()
 
         except Exception as e:
@@ -146,4 +148,4 @@ class LauncherSuites(LauncherCore):
             GlobalReport.AddError(e)
             GlobalReport.EndReport()
 
-        Logger.Log("-------------Finished Basic + Miliastra suite! (via EnterGame)--------------", LogLevel.DEBUG)
+        Logger.Log("--------Finished PlayGameDailiesMiliastra! (via EnterGame)--------", LogLevel.DEBUG)

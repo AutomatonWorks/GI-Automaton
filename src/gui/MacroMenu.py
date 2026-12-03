@@ -17,7 +17,7 @@ def _Mail():
     return Mail.ClaimAllMail()
 
 
-def _Dailies():
+def _Commissions():
     from gi_automaton.dailies.Dailies import Dailies
     return Dailies.DoDailies()
 
@@ -63,7 +63,7 @@ class MacroMenu(MacroMenuCore):
                  "run": lambda: _Fishing().RunAutoAim(), "gui": True},
             ]},
             {"title": Locale.Get("macro.section.combo"), "cols": 3, "items": [
-                {"id": "do_dailies", "label": Locale.Get("macro.label.do_dailies"), "run": _Dailies},
+                {"id": "do_commissions", "label": Locale.Get("macro.label.do_commissions"), "run": _Commissions},
                 {"id": "miliastra_combo", "label": Locale.Get("macro.label.miliastra_combo"),
                  "run": lambda: _Suites().MiliastraCombo()},
                 {"id": "only_miliastra", "label": Locale.Get("macro.label.only_miliastra"),

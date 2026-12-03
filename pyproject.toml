@@ -58,7 +58,7 @@ known-first-party = ["automaton_commons", "automaton_gui", "yorha", "gi_automato
 # Names follow the AHK source: PascalCase classes, functions and methods, camelCase variables,
 # parameters and attributes, UPPER_CASE constants. Methods overriding a library one (Qt's paintEvent) are not checked.
 [tool.pylint.basic]
-# AHK names may carry underscores between parts (Lang_en, PlayGame_BASIC) and a trailing one (Def_)
+# AHK names may carry underscores between parts (Lang_en) and a trailing one (Def_)
 class-rgx = "^(_*[A-Z][a-zA-Z0-9]*(_+[A-Za-z0-9]+)*|_*[A-Z][A-Z0-9_]*)$"
 function-rgx = "^(_*[A-Z0-9][a-zA-Z0-9]*(_+[A-Za-z0-9]+)*_?|test_[A-Z][a-zA-Z0-9]*|pytest_\\w+|__\\w+__)$"
 # lower camelCase: Qt overrides (paintEvent, keyPressEvent), which Pylint cannot see through PySide

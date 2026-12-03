@@ -21,7 +21,7 @@ from automaton_gui.SharedKeys import (
 )
 
 CONF = IniFile(
-    version=12,
+    version=13,
     header="### DO NOT put comments after the value ###",
     sections=[
         Section("General", [
@@ -122,11 +122,11 @@ CONF = IniFile(
             Key("Account9HK", "~NumpadPgUp"),
             r"""
                 ### Combo macros ###
-                BasicAuto = "Kath, Battle Pass, Mail"
-                FullAuto = "Kath, Battle Pass, Mail and Miliastra Dailies"
+                DoDailies = "Kath, Battle Pass, Mail"
+                DoDailiesMiliastra = "Kath, Battle Pass, Mail and Miliastra Dailies"
                 """,
-            Key("BasicAutomatonHK", "~NumpadMult"),
-            Key("FullAutomatonHK", "~NumpadAdd"),
+            Key("DoDailiesHK", "~NumpadMult"),
+            Key("DoDailiesMiliastraHK", "~NumpadAdd"),
             r"""
                 ### Macro menu ###
                 Shows all macros or teleport targets in an menu
@@ -230,6 +230,11 @@ CONF = IniFile(
         11: [SetKey("General", SETUP_DONE_KEY, 1)],
         # NumpadSum is not a key: the full automaton hotkey always fell back to ~F8
         12: [MapValue("HotkeySettings", "FullAutomatonHK", {"~NumpadSum": "~NumpadAdd"})],
+        # the dailies suites hotkeys are named after what they run
+        13: [
+            RenameKey("HotkeySettings", "BasicAutomatonHK", "DoDailiesHK"),
+            RenameKey("HotkeySettings", "FullAutomatonHK", "DoDailiesMiliastraHK"),
+        ],
     },
 )
 

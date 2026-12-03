@@ -169,8 +169,8 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
             LabeledSection(
                 "HotkeySettings",
                 Kt("section_combos", "Hotkeys - Suites and menus"),
-                Hk("BasicAutomatonHK", "basic_automaton", "Basic suite"),
-                Hk("FullAutomatonHK", "full_automation", "Full automation"),
+                Hk("DoDailiesHK", "do_dailies", "Do dailies"),
+                Hk("DoDailiesMiliastraHK", "do_dailies_miliastra", "Do dailies and Miliastra"),
                 Hk("TeleportMenuHK", "navigation_gui", "Navigation menu"),
             ),
             AccountSwitcherSection(CONF, strings),

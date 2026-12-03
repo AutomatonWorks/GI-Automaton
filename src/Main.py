@@ -191,13 +191,13 @@ def RunLaunchMode(launchMode, stageChosen) -> None:
         case LaunchOption.LAUNCH_LOGIN:
             Logger.Log("Launch Mode selected: Launch + Enter the game", LogLevel.INFO)
             StatusOverlay.RunMacro(buttons[LaunchOption.LAUNCH_LOGIN]["label"], lambda: LauncherSuites.EnterGame())
-        case LaunchOption.BASIC_AUTO:
+        case LaunchOption.DAILIES:
             Logger.Log("Launch Mode selected: Launch + Enter + BP", LogLevel.INFO)
-            StatusOverlay.RunMacro(buttons[LaunchOption.BASIC_AUTO]["label"], lambda: LauncherSuites.PlayGame_BASIC())
-        case LaunchOption.MW_AND_BASIC:
+            StatusOverlay.RunMacro(buttons[LaunchOption.DAILIES]["label"], lambda: LauncherSuites.PlayGameDailies())
+        case LaunchOption.DAILIES_MILIASTRA:
             Logger.Log("Launch Mode selected: Launch + Enter + BP + Miliastra", LogLevel.INFO)
-            StatusOverlay.RunMacro(buttons[LaunchOption.MW_AND_BASIC]["label"],
-                                   lambda: LauncherSuites.PlayGame_BasicMiliastra())
+            StatusOverlay.RunMacro(buttons[LaunchOption.DAILIES_MILIASTRA]["label"],
+                                   lambda: LauncherSuites.PlayGameDailiesMiliastra())
         case _:
             Logger.Log("No valid mode found, opening the launch menu.", LogLevel.INFO)
             LaunchFlow.ShowMenu()
@@ -245,10 +245,10 @@ def HotkeyDefs() -> list[dict]:
         {"name": "AutoKathHK", "default": "~Tab & 9", "opt": "P0 T1",
          "func": _Run("DoKath", _Macro("suites.MacroSuites", "MacroSuites", "ClaimKath"))},
 
-        {"name": "BasicAutomatonHK", "default": "~F7", "opt": "P0 T1",
-         "func": _Run("Basic suite", _Macro("suites.MacroSuites", "MacroSuites", "BasicAutomaton"))},
-        {"name": "FullAutomatonHK", "default": "~F8", "opt": "P0 T1",
-         "func": _Run("Full automation", _Macro("suites.MacroSuites", "MacroSuites", "FullAutomaton"))},
+        {"name": "DoDailiesHK", "default": "~F7", "opt": "P0 T1",
+         "func": _Run("Do dailies", _Macro("suites.MacroSuites", "MacroSuites", "DoDailies"))},
+        {"name": "DoDailiesMiliastraHK", "default": "~F8", "opt": "P0 T1",
+         "func": _Run("Do dailies and Miliastra", _Macro("suites.MacroSuites", "MacroSuites", "DoDailiesMiliastra"))},
 
         {"name": "HandleContextHK", "default": "~XButton1", "opt": "P0 T1",
          "func": _Run("Current context", _Macro("suites.MacroSuites", "MacroSuites", "HandleCurrentContext"))},
