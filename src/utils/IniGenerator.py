@@ -21,7 +21,7 @@ from automaton_gui.SharedKeys import (
 )
 
 CONF = IniFile(
-    version=13,
+    version=14,
     header="### DO NOT put comments after the value ###",
     sections=[
         Section("General", [
@@ -34,11 +34,13 @@ CONF = IniFile(
             Key("log_level", "INFO", "Log levels available: VERBOSE, DEBUG, INFO, WARNING, ERROR, FATAL"),
             Key("language", "en", "Interface and detection language. Available: en"),
             Key("theme", "Win11Light", "GUI theme. Set from the Theme menu."),
-            Key("launchMode", 0, r"""
+            Key("launchMode", "launch_menu", r"""
                 Choose the way the game is launched
-                      0 - Open the launch menu
-                      1 - Open the game | 2 - Log in
-                      3 - Do dailies    | 4 - Do dailies and Miliastra"""),
+                      launch_menu - Open the launch menu
+                      open_game - Open the game
+                      log_in - Log in
+                      dailies - Do dailies
+                      dailies_miliastra - Do dailies and Miliastra"""),
             Key("show_report", 1, "Show a report at the end of a macro to see what it has done"),
             *OverlayKeys(),
             Key("activeAccount", 0, "Which account the automaton runs as. Value: 0-9"),
@@ -235,6 +237,12 @@ CONF = IniFile(
             RenameKey("HotkeySettings", "BasicAutomatonHK", "DoDailiesHK"),
             RenameKey("HotkeySettings", "FullAutomatonHK", "DoDailiesMiliastraHK"),
         ],
+        # launch modes are stored by key, not by their place in the menu; the table is the
+        # numbering as it was, unknown values stay and open the launch menu
+        14: [MapValue("General", "launchMode", {
+            "0": "launch_menu", "1": "open_game", "2": "log_in", "3": "dailies",
+            "4": "dailies_miliastra",
+        })],
     },
 )
 
