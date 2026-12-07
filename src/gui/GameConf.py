@@ -299,8 +299,9 @@ def AccountSchema(
             "Up to this many more misses per song, picked at random. 5 + up to 5 misses 5 to 10 notes.",
         ),
     )
+    myriadTitle = At("group.myriad", "Myriad Melodies")
     return [
         Group("", [accountName, mail], [server, password]),
         Group(At("group.dailies", "Dailies"), [bench, kath, forge]),
-        Group(At("group.myriad", "Myriad Melodies"), [myriadMisses, myriadMissesExtra]),
+        Group(myriadTitle, [myriadMisses, myriadMissesExtra], tab=myriadTitle),
     ]
