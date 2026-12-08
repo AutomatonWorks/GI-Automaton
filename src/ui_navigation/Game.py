@@ -14,6 +14,7 @@ from automaton_commons.utils.SettingsCache import SettingsCache
 from gi_automaton.Constants import Ini
 from gi_automaton.screen.Offset import Offset
 from gi_automaton.utils.Key import Key
+from gi_automaton.utils.Report import GlobalReport
 from yorha import Sleep
 
 # ================================================
@@ -167,4 +168,4 @@ class Game:
                 # Advantages: None - Just the default
                 Logger.Log(logMsg + "InGame.", LogLevel.DEBUG)
 
-        FileHelper.WriteEndStatus(status)
+        FileHelper.WriteEndStatus(GlobalReport.EndStatus(status))

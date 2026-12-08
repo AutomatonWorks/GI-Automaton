@@ -1,3 +1,4 @@
+import os
 import traceback
 
 from automaton_commons.gui.OverlayNotice import OverlayNotice
@@ -11,6 +12,7 @@ from automaton_commons.utils.Logger import Logger, LogLevel
 from automaton_commons.utils.Reminder import Reminder
 from automaton_commons.utils.SettingsCache import SettingsCache
 from gi_automaton.suites.MacroSuites import MacroSuites
+from gi_automaton.utils import FpsUnlockerConfig
 from gi_automaton.utils.Report import GlobalReport, Report
 
 # =======================================
@@ -39,7 +41,10 @@ class LauncherSuites(LauncherCore):
 
     @classmethod
     def LaunchViaHelper(cls) -> bool:
-        if FileHelper.RunExe(cls._FpsUnlocker()):
+        unlocker = cls._FpsUnlocker()
+        if (unlocker != "") and os.path.exists(unlocker):
+            FpsUnlockerConfig.Apply(unlocker)
+        if FileHelper.RunExe(unlocker):
             Logger.Log("Launching through FPS Unlocker!", LogLevel.DEBUG)
             return True
         return False
@@ -61,14 +66,7 @@ class LauncherSuites(LauncherCore):
         StatusOverlay.Step(Locale.Get("step.entering_game"))
         OverlayNotice.Show(Reminder.CheckReminders())
 
-        try:
-            if not cls.EnterGame():
-                return
-        except Exception as e:
-            Logger.Log(str(e), LogLevel.ERROR)
-            Logger.Log(traceback.format_exc(), LogLevel.ERROR)
-            GlobalReport.AddError(e)
-            GlobalReport.EndReport()
+        if not cls.EnterGameOrEnd():
             return
 
         # Doing the dailies
@@ -111,14 +109,7 @@ class LauncherSuites(LauncherCore):
         StatusOverlay.Step(Locale.Get("step.entering_game"))
         OverlayNotice.Show(Reminder.CheckReminders())
 
-        try:
-            if not cls.EnterGame():
-                return
-        except Exception as e:
-            Logger.Log(str(e), LogLevel.ERROR)
-            Logger.Log(traceback.format_exc(), LogLevel.ERROR)
-            GlobalReport.AddError(e)
-            GlobalReport.EndReport()
+        if not cls.EnterGameOrEnd():
             return
 
         # Doing the dailies and Miliastra

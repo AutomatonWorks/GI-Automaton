@@ -53,11 +53,9 @@ from automaton_commons.utils.AccountHotkeys import AccountHotkeys
 from automaton_commons.utils.AppBootstrap import AppBootstrap
 from automaton_commons.utils.DevMode import DevMode
 from automaton_commons.utils.FileHelper import FileHelper
-from automaton_commons.utils.GameLaunch import GameLaunch
 from automaton_commons.utils.IniValidator import IniValidator
 from automaton_commons.utils.LaunchFlow import LaunchFlow
 from automaton_commons.utils.Logger import Logger, LogLevel
-from automaton_commons.utils.SettingsCache import SettingsCache
 from gi_automaton import Constants
 from gi_automaton.gui.ConfigPayload import AccountForm, ConfigBlock
 from gi_automaton.gui.MacroMenu import MacroMenu
@@ -185,12 +183,10 @@ def RunLaunchMode(launchMode, stageChosen) -> None:
             LaunchFlow.ShowMenu()
         case LaunchOption.LAUNCH:
             Logger.Log("Launch Mode selected: Just Launch the game", LogLevel.INFO)
-            fpsUnlocker = SettingsCache.Read(FileHelper.GetConfFileLocation(), Constants.Ini.Config.Section.GENERAL,
-                                             "fps_unlocker_exe", "")
-            GameLaunch.Start(lambda: LauncherSuites.LaunchGame(), LaunchFlow.MenuFn, [fpsUnlocker])
+            LauncherSuites.OpenGame()
         case LaunchOption.LAUNCH_LOGIN:
             Logger.Log("Launch Mode selected: Launch + Enter the game", LogLevel.INFO)
-            StatusOverlay.RunMacro(buttons[LaunchOption.LAUNCH_LOGIN]["label"], lambda: LauncherSuites.EnterGame())
+            StatusOverlay.RunMacro(buttons[LaunchOption.LAUNCH_LOGIN]["label"], lambda: LauncherSuites.LogIn())
         case LaunchOption.DAILIES:
             Logger.Log("Launch Mode selected: Launch + Enter + BP", LogLevel.INFO)
             StatusOverlay.RunMacro(buttons[LaunchOption.DAILIES]["label"], lambda: LauncherSuites.PlayGameDailies())
