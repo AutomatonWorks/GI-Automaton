@@ -62,6 +62,7 @@ CONF = IniFile(
             Key("interact_key", "f"),
             Key("jump_key", "Space"),
             Key("move_forward_key", "w"),
+            Key("move_backward_key", "s"),
             Key("move_left_key", "a"),
             Key("move_right_key", "d"),
             Key("map_key", "m"),

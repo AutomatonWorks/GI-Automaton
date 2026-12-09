@@ -1,6 +1,6 @@
 from automaton_commons.LibCommon import Click, GridCell
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import OpenByKey, ScreenNavError
+from automaton_commons.screen.ScreenNav import UI_TIMEOUT_MS, OpenByKey, ScreenNavError, WaitSettled
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.Logger import Logger, LogLevel
 from gi_automaton.screen.Offset import Offset
@@ -16,9 +16,15 @@ class Bag:
         Resolution.QHD: [197, 75, Offset.NONE],
     })
 
+    # Top of the cream circle behind the Gadget tab: only there while Gadget is the selected tab
     GADGET_ICON = PixelDef("0xECE5D8", Position.C, AspectRatio.U, "Bag.GADGET_ICON", {
         Resolution.FHD: [1373, 21, Offset.NONE],
         Resolution.QHD: [1845, 28, Offset.NONE],
+    })
+    # The same circle top behind whichever tab is selected, along the tab row: it shows the row is drawn
+    SELECTED_TAB = PixelDef("0xECE5D8", Position.C, AspectRatio.U, "Bag.SELECTED_TAB", {
+        Resolution.FHD: [740, 20, 1828, 23, Offset.NONE],
+        Resolution.QHD: [1000, 26, 2450, 30, Offset.NONE],
     })
     MAX_PER_QUICKSWAP_MENU = 4
     BAG_KEY_TRIES = 3
@@ -48,6 +54,9 @@ class Bag:
                 if attempt == cls.BAG_KEY_TRIES:
                     raise
                 Logger.Log("The Bag didn't open, pressing its key again.", LogLevel.DEBUG)
+        # The tab row draws a moment after the Bag opens: read which tab is selected only once it is there
+        if not WaitSettled(cls.SELECTED_TAB, UI_TIMEOUT_MS):
+            Logger.Log("No selected tab showed in the Bag.", LogLevel.DEBUG)
         if not cls.GADGET_ICON.Wait():
             Logger.Log("Opening in Bag: Gadget Menu", LogLevel.DEBUG)
             Click(cls.GADGET_ICON)

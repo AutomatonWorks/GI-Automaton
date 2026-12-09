@@ -96,10 +96,10 @@ def test_GameTabStacksMyriadBelowTheGameKeys(qapp, tmp_path):
     [column] = _Page(editor, "Game")
     assert [sec.label for sec in column] == ["Genshin Impact keys", "Myriad Melodies"]
     assert _Columns(column[0]) == (
-        ["characters_key", "bag_key", "map_key", "interact_key", "move_forward_key", "move_left_key",
-         "move_right_key", "gadget_key", "jump_key", "reset_camera_key"],
+        ["characters_key", "bag_key", "map_key", "interact_key", "move_forward_key", "move_backward_key",
+         "move_left_key", "move_right_key", "gadget_key", "jump_key"],
         ["handbook_key", "battlepass_key", "events_key", "party_slot_1_key", "party_slot_2_key",
-         "party_slot_3_key", "party_slot_4_key", "mods_toggle_key"],
+         "party_slot_3_key", "party_slot_4_key", "mods_toggle_key", "reset_camera_key"],
     )
     myriad = column[1]
     assert [s.key for s in myriad.settings] == [f"myriad_key_{lane}" for lane in range(1, 7)]

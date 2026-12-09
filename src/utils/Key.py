@@ -24,6 +24,7 @@ class Key(KeyCore):
     Interact = _KeyProperty("interact_key", "f")
     Jump = _KeyProperty("jump_key", "Space")
     MoveForward = _KeyProperty("move_forward_key", "w")
+    MoveBackward = _KeyProperty("move_backward_key", "s")
     MoveLeft = _KeyProperty("move_left_key", "a")
     MoveRight = _KeyProperty("move_right_key", "d")
     Map = _KeyProperty("map_key", "m")

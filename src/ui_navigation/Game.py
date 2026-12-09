@@ -28,6 +28,13 @@ from yorha import Sleep
 class Game:
 
     class UI:
+        # Cream arrow between the F key box and the selected interact prompt. It sits higher or lower with the
+        # number of prompts listed (one: y 710, two: 661) and slides x 2097..2112 about once a second, so this is
+        # a column down the list as wide as its swing (internal-tools/GI_PromptDumper.py recordings).
+        INTERACT_PROMPT = PixelDef("0xECE5D8", Position.C, AspectRatio.U, "UI.INTERACT_PROMPT", {
+            Resolution.FHD: [1562, 420, 1575, 660, Offset.NONE],
+            Resolution.QHD: [2096, 560, 2113, 880, Offset.NONE],
+        })
         PAIMON_ICON = PixelDef("0xFAEEE0", Position.L, AspectRatio.U, "UI.PAIMON_ICON", {
             Resolution.FHD: [117, 61, Offset.NONE],
             Resolution.QHD: [155, 84, Offset.NONE],

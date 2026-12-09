@@ -21,15 +21,23 @@ from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.ui_navigation.MapNavigation import MapNavigation
 from gi_automaton.utils.Key import Key
 from gi_automaton.utils.Report import GlobalReport
-from yorha import Sleep
+from yorha import Send, Sleep
 
 # Lobby keys; each one is also the tail of its "navigation.label.*" string
 LOBBY_TEYVAT = "teyvat"
 LOBBY_TEAPOT = "teapot"
 LOBBY_MILIASTRA = "miliastra"
 
-# How long "Already in ..." stays in the status overlay before the trip ends
+# How long "Already in ..." or "Couldn't reach ..." stays in the status overlay before the trip ends
 ALREADY_THERE_MS = 2000
+# Walks back from whatever an interact prompt offers, so placing the Teapot does not pick it instead
+STEP_BACK_TIMEOUT_MS = 5000
+PROMPT_VARIATION = 10
+# Placing the Teapot again after "cannot deploy here", each time a bit further back
+DEPLOY_TRIES = 7
+# A deployed Teapot closes the Bag right away; "Cannot deploy here" leaves it open
+DEPLOY_CHECK_MS = 1000
+MOVE_BACK_MORE_MS = 1000
 # How long a freshly opened map gets to show Teyvat's Abyss and Theater pills
 TEYVAT_MAP_CHECK_MS = 500
 
@@ -93,29 +101,77 @@ class Teleportation:
     # Places the Serenitea Pot gadget, which goes in from Teyvat and out from inside
     @staticmethod
     def _TeapotGadget(destination: str):
+        for attempt in range(1, DEPLOY_TRIES + 1):
+            placed = Teleportation._PlaceTeapot()
+            if placed is None:
+                break
+            if placed:
+                Teleportation._EnterTeapot(destination)
+                return
+            if attempt == DEPLOY_TRIES:
+                break
+            # "Cannot deploy here": back out and try a few steps further away
+            Logger.Log("The Teapot could not be deployed here, moving back to try again.", LogLevel.DEBUG)
+            try:
+                BackToScreen(Game.UI.IN_GAME, 10, 500, 300)
+            except ScreenNavError as navErr:
+                GlobalReport.AddError(navErr)
+                return
+            SendKey(Key.MoveBackward, MOVE_BACK_MORE_MS)
+        Teleportation._TeapotFailed(destination)
+
+    # True once the Teapot stands with its prompt up, False when it could not be deployed there, None when the
+    # Bag holds no Teapot
+    @staticmethod
+    def _PlaceTeapot() -> bool | None:
+        Teleportation._StepAwayFromPrompts()
         Bag.OpenGadgetMenu()
         teapotPos = Bag.FindFirst5star()
+        if not teapotPos:
+            return None
+        # Within Gadget Menu: the Interact key places the selected gadget
+        Click(teapotPos)
+        SendKey(Key.Interact)
+        if not WaitGone(Bag.BAG_ICON, DEPLOY_CHECK_MS):
+            return False
+        # Outside Gadget Menu: the deployed Teapot brings up its prompt
+        return WaitSettled(Game.UI.IN_GAME, UI_TIMEOUT_MS) and WaitSettled(Bag.DIALOGUE_BOX, UI_TIMEOUT_MS)
 
-        if teapotPos:
-            # Within Gadget Menu: the Interact key places the selected gadget
-            Click(teapotPos)
-            SendKey(Key.Interact)
+    @staticmethod
+    def _EnterTeapot(destination: str):
+        SendKey(Key.Interact)
+        # the HUD stays up for a moment after Interact, so wait for the loading screen before the arrival
+        WaitGone(Game.UI.IN_GAME, UI_TIMEOUT_MS)
+        arrival = Game.UI.IN_TEAPOT if (destination == LOBBY_TEAPOT) else Game.UI.IN_GAME
+        if WaitSettled(arrival, LOAD_TIMEOUT_MS):
+            Logger.Log("Reached " + destination + ".", LogLevel.DEBUG)
+            return
+        Teleportation._TeapotFailed(destination)
 
-            # Outside Gadget Menu
-            if WaitSettled(Game.UI.IN_GAME, UI_TIMEOUT_MS) and WaitSettled(Bag.DIALOGUE_BOX, UI_TIMEOUT_MS):
-                SendKey(Key.Interact)
-                # the HUD stays up for a moment after Interact, so wait for the loading screen before the arrival
-                WaitGone(Game.UI.IN_GAME, UI_TIMEOUT_MS)
-                arrival = Game.UI.IN_TEAPOT if (destination == LOBBY_TEAPOT) else Game.UI.IN_GAME
-                if WaitSettled(arrival, LOAD_TIMEOUT_MS):
-                    Logger.Log("Reached " + destination + ".", LogLevel.DEBUG)
-                    return
+    @staticmethod
+    def _TeapotFailed(destination: str):
         Logger.Log(destination + " cant be accessed.", LogLevel.DEBUG)
         if destination == LOBBY_TEAPOT:
             try:
                 BackToScreen(Game.UI.IN_GAME, 10, 500, 300)
             except ScreenNavError as navErr:
                 GlobalReport.AddError(navErr)
+        place = Locale.Get("navigation.label." + destination)
+        StatusOverlay.Step(Locale.Get("navigation.couldnt_reach").format(place=place))
+        Sleep(ALREADY_THERE_MS)
+
+    @staticmethod
+    def _StepAwayFromPrompts():
+        if not Game.UI.INTERACT_PROMPT.Wait(50, PROMPT_VARIATION, False):
+            return
+        # Held down while the prompt is watched, released the moment it goes
+        Send("{" + Key.MoveBackward + " down}")
+        try:
+            gone = WaitGone(Game.UI.INTERACT_PROMPT, STEP_BACK_TIMEOUT_MS, PROMPT_VARIATION)
+        finally:
+            Send("{" + Key.MoveBackward + " up}")
+        if not gone:
+            Logger.Log("An interact prompt is still showing after walking back.", LogLevel.DEBUG)
 
     @staticmethod
     def MiliastraVisit():
