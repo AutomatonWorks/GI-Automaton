@@ -67,6 +67,8 @@ CONF = IniFile(
             Key("map_key", "m"),
             Key("gadget_key", "z"),
             Key("party_slot_1_key", "1"),
+            Key("party_slot_2_key", "2"),
+            Key("party_slot_3_key", "3"),
             Key("party_slot_4_key", "4"),
             Key("reset_camera_key", "MButton"),
             Key("myriad_key_1", "a"),

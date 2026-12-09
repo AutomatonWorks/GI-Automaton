@@ -29,6 +29,8 @@ class Key(KeyCore):
     Map = _KeyProperty("map_key", "m")
     Gadget = _KeyProperty("gadget_key", "z")
     PartySlot1 = _KeyProperty("party_slot_1_key", "1")
+    PartySlot2 = _KeyProperty("party_slot_2_key", "2")
+    PartySlot3 = _KeyProperty("party_slot_3_key", "3")
     PartySlot4 = _KeyProperty("party_slot_4_key", "4")
     ResetCamera = _KeyProperty("reset_camera_key", "MButton")
 

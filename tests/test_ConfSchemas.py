@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from automaton_gui import Game as game_conf
@@ -83,14 +85,36 @@ def test_KeybindsTabsAreTwoColumns(qapp, tmp_path):
     assert all(len(cols) == 2 for label, cols in editor._pages if label == "Macros")
 
 
+def _Columns(section):
+    left = [row[0].key for row in section.rows]
+    right = [row[1].key for row in section.rows if len(row) > 1]
+    return left, right
+
+
 def test_GameTabStacksMyriadBelowTheGameKeys(qapp, tmp_path):
     editor = KeybindsEditor(tmp_path / "k.conf")
     [column] = _Page(editor, "Game")
     assert [sec.label for sec in column] == ["Genshin Impact keys", "Myriad Melodies"]
-    assert all(len(row) == 2 for sec in column for row in sec.rows)
-    for key in ("interact_key", "jump_key", "move_forward_key", "move_left_key", "move_right_key", "map_key",
-                "gadget_key", "party_slot_1_key", "party_slot_4_key", "reset_camera_key"):
-        assert f"GameKeySettings.{key}" in editor._controls
+    assert _Columns(column[0]) == (
+        ["characters_key", "bag_key", "map_key", "interact_key", "move_forward_key", "move_left_key",
+         "move_right_key", "gadget_key", "jump_key", "reset_camera_key"],
+        ["handbook_key", "battlepass_key", "events_key", "party_slot_1_key", "party_slot_2_key",
+         "party_slot_3_key", "party_slot_4_key", "mods_toggle_key"],
+    )
+    myriad = column[1]
+    assert [s.key for s in myriad.settings] == [f"myriad_key_{lane}" for lane in range(1, 7)]
+    assert [x for x, _ in myriad.spots] == sorted(x for x, _ in myriad.spots)
+    assert Path(myriad.image).is_file()
+
+
+def test_MiliastraTabColumns(qapp, tmp_path):
+    editor = KeybindsEditor(tmp_path / "k.conf")
+    [[section]] = _Page(editor, "Miliastra")
+    assert _Columns(section) == (
+        ["mw_interact_key", "mw_room_key", "mw_party_slot_1_key", "mw_party_slot_2_key", "mw_party_slot_3_key",
+         "mw_party_slot_4_key"],
+        ["mw_gameplay_guide_key", "mw_current_lobby_key", "mw_pass_key", "mw_popular_key"],
+    )
 
 
 def test_MiliastraTabWritesItsOwnKeysApartFromTeyvat(qapp, tmp_path):
@@ -102,6 +126,22 @@ def test_MiliastraTabWritesItsOwnKeysApartFromTeyvat(qapp, tmp_path):
     editor.Save()
     assert IniRead(conf, "GameKeySettings", "mw_gameplay_guide_key") == "F2"
     assert IniRead(conf, "GameKeySettings", "handbook_key") != "F2"
+
+
+def test_EachModesKeysOnlyClashAmongThemselves(qapp, tmp_path):
+    editor = KeybindsEditor(tmp_path / "k.conf")
+    editor._controls["GameKeySettings.handbook_key"].SetValue("F10")
+    editor._controls["GameKeySettings.mw_room_key"].SetValue("F11")
+    editor._controls["GameKeySettings.myriad_key_1"].SetValue("F12")
+    assert editor._HotkeyConflict("GameKeySettings.events_key", "F10") == "Handbook"
+    assert editor._HotkeyConflict("GameKeySettings.events_key", "F11") == ""
+    assert editor._HotkeyConflict("GameKeySettings.events_key", "F12") == ""
+    assert editor._HotkeyConflict("GameKeySettings.mw_pass_key", "F11") == "Room"
+    assert editor._HotkeyConflict("GameKeySettings.mw_pass_key", "F10") == ""
+    assert editor._HotkeyConflict("GameKeySettings.mw_pass_key", "F12") == ""
+    assert editor._HotkeyConflict("GameKeySettings.myriad_key_2", "F12") == "Lane 1"
+    assert editor._HotkeyConflict("GameKeySettings.myriad_key_2", "F10") == ""
+    assert editor._HotkeyConflict("GameKeySettings.myriad_key_2", "F11") == ""
 
 
 def test_KeybindsShareOneHotkeysettingsSection(qapp, tmp_path):

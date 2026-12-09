@@ -220,6 +220,8 @@ class Lang_en:
         "gui.keybinds.map": "Map",
         "gui.keybinds.gadget": "Gadget",
         "gui.keybinds.party_slot_1": "Party slot 1",
+        "gui.keybinds.party_slot_2": "Party slot 2",
+        "gui.keybinds.party_slot_3": "Party slot 3",
         "gui.keybinds.party_slot_4": "Party slot 4",
         "gui.keybinds.reset_camera": "Reset camera",
         "gui.keybinds.myriad_key_1": "Lane 1",

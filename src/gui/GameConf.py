@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from automaton_gui.I18n import T
 from automaton_gui.Inischema import FindSchema, LoadSchema
 from automaton_gui.screens.GeneralTabs import GeneralTabs, LaunchDisplaySettings
@@ -11,6 +13,7 @@ from automaton_gui.screens.SettingsSchema import (
     GridSection,
     Group,
     HotkeySetting,
+    ImageSection,
     LabeledSection,
     NumberSetting,
     PasswordSetting,
@@ -42,6 +45,13 @@ INI_FILES = LoadSchema(FindSchema(__file__)).FILES
 CONF = INI_FILES["conf"]
 ACCOUNTS = INI_FILES["accounts"]
 MAIL_FIELD_WIDTH = 210
+# Miliastra and Myriad Melodies keys only clash among themselves: each mode has its own keybinds
+MILIASTRA_KEYS = "miliastra"
+MYRIAD_KEYS = "myriad"
+# the Myriad Melodies lane keys sit over the game's own lane bar, on the key letters under each lane
+MYRIAD_LANES_IMAGE = Path(__file__).resolve().parent / "assets" / "myriad_lanes.png"
+MYRIAD_LANE_XS = (0.085, 0.251, 0.417, 0.583, 0.748, 0.914)
+MYRIAD_LANE_KEY_Y = 0.878
 
 DAILIES_AREA_DEFAULT = 0  # no dailies areas in Genshin
 
@@ -131,8 +141,15 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
     def Kt(key: str, default: str) -> str:
         return T(strings, f"keybinds.{key}", default)
 
-    def Gk(key: str, labelKey: str, labelDefault: str) -> Setting:
-        return GameKeySetting(key, Kt(labelKey, labelDefault), default=CONF.Default("GameKeySettings", key))
+    def Gk(key: str, labelKey: str, labelDefault: str, group: str = "") -> Setting:
+        return GameKeySetting(key, Kt(labelKey, labelDefault), default=CONF.Default("GameKeySettings", key),
+                              conflictGroup=group)
+
+    def Mk(key: str, labelKey: str, labelDefault: str) -> Setting:
+        return Gk(key, labelKey, labelDefault, MILIASTRA_KEYS)
+
+    def Rk(key: str, labelKey: str, labelDefault: str) -> Setting:
+        return Gk(key, labelKey, labelDefault, MYRIAD_KEYS)
 
     def Hk(key: str, labelKey: str, labelDefault: str) -> Setting:
         return HotkeySetting(key, Kt(labelKey, labelDefault), default=CONF.Default("HotkeySettings", key))
@@ -182,20 +199,24 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
                 "GameKeySettings",
                 Kt("section_game_keys", "Genshin Impact keys"),
                 [Gk("characters_key", "characters", "Characters"), Gk("handbook_key", "handbook", "Handbook")],
-                [Gk("battlepass_key", "battle_pass", "Battle pass"), Gk("events_key", "events", "Events")],
-                [Gk("bag_key", "bag", "Bag"), Gk("map_key", "map", "Map")],
-                [Gk("interact_key", "interact", "Interact"), Gk("jump_key", "jump", "Jump")],
-                [Gk("move_forward_key", "move_forward", "Move forward"), Gk("gadget_key", "gadget", "Gadget")],
-                [Gk("move_left_key", "move_left", "Move left"), Gk("move_right_key", "move_right", "Move right")],
-                [Gk("party_slot_1_key", "party_slot_1", "Party slot 1"), Gk("party_slot_4_key", "party_slot_4", "Party slot 4")],
-                [Gk("reset_camera_key", "reset_camera", "Reset camera"), ModsToggleKeySetting(CONF, strings)],
+                [Gk("bag_key", "bag", "Bag"), Gk("battlepass_key", "battle_pass", "Battle pass")],
+                [Gk("map_key", "map", "Map"), Gk("events_key", "events", "Events")],
+                [Gk("interact_key", "interact", "Interact"), Gk("party_slot_1_key", "party_slot_1", "Party slot 1")],
+                [Gk("move_forward_key", "move_forward", "Move forward"), Gk("party_slot_2_key", "party_slot_2", "Party slot 2")],
+                [Gk("move_left_key", "move_left", "Move left"), Gk("party_slot_3_key", "party_slot_3", "Party slot 3")],
+                [Gk("move_right_key", "move_right", "Move right"), Gk("party_slot_4_key", "party_slot_4", "Party slot 4")],
+                [Gk("gadget_key", "gadget", "Gadget"), ModsToggleKeySetting(CONF, strings)],
+                [Gk("jump_key", "jump", "Jump")],
+                [Gk("reset_camera_key", "reset_camera", "Reset camera")],
             ),
-            GridSection(
+            ImageSection(
                 "GameKeySettings",
                 Kt("section_myriad", "Myriad Melodies"),
-                [Gk("myriad_key_1", "myriad_key_1", "Lane 1"), Gk("myriad_key_2", "myriad_key_2", "Lane 2")],
-                [Gk("myriad_key_3", "myriad_key_3", "Lane 3"), Gk("myriad_key_4", "myriad_key_4", "Lane 4")],
-                [Gk("myriad_key_5", "myriad_key_5", "Lane 5"), Gk("myriad_key_6", "myriad_key_6", "Lane 6")],
+                str(MYRIAD_LANES_IMAGE),
+                *(
+                    (Rk(f"myriad_key_{lane}", f"myriad_key_{lane}", f"Lane {lane}"), x, MYRIAD_LANE_KEY_Y)
+                    for lane, x in enumerate(MYRIAD_LANE_XS, start=1)
+                ),
             ),
             columns=1,
         ),
@@ -204,11 +225,12 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
             GridSection(
                 "GameKeySettings",
                 Kt("section_miliastra_keys", "Miliastra Wonderland keys"),
-                [Gk("mw_gameplay_guide_key", "mw_gameplay_guide", "Gameplay Guide"), Gk("mw_current_lobby_key", "mw_current_lobby", "Current Lobby")],
-                [Gk("mw_pass_key", "mw_pass", "Miliastra Pass"), Gk("mw_popular_key", "mw_popular", "Popular Wonderlands")],
-                [Gk("mw_interact_key", "mw_interact", "Interact"), Gk("mw_room_key", "mw_room", "Room")],
-                [Gk("mw_party_slot_1_key", "mw_party_slot_1", "Party slot 1"), Gk("mw_party_slot_2_key", "mw_party_slot_2", "Party slot 2")],
-                [Gk("mw_party_slot_3_key", "mw_party_slot_3", "Party slot 3"), Gk("mw_party_slot_4_key", "mw_party_slot_4", "Party slot 4")],
+                [Mk("mw_interact_key", "mw_interact", "Interact"), Mk("mw_gameplay_guide_key", "mw_gameplay_guide", "Gameplay Guide")],
+                [Mk("mw_room_key", "mw_room", "Room"), Mk("mw_current_lobby_key", "mw_current_lobby", "Current Lobby")],
+                [Mk("mw_party_slot_1_key", "mw_party_slot_1", "Party slot 1"), Mk("mw_pass_key", "mw_pass", "Miliastra Pass")],
+                [Mk("mw_party_slot_2_key", "mw_party_slot_2", "Party slot 2"), Mk("mw_popular_key", "mw_popular", "Popular Wonderlands")],
+                [Mk("mw_party_slot_3_key", "mw_party_slot_3", "Party slot 3")],
+                [Mk("mw_party_slot_4_key", "mw_party_slot_4", "Party slot 4")],
             ),
             columns=1,
         ),
