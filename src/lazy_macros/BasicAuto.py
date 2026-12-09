@@ -2,8 +2,12 @@ from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import SendKey
 from automaton_commons.screen.ScreenNav import IsInScreen
+from automaton_commons.utils import BasicAutoCore as BasicAutoCoreHost
+from automaton_commons.utils import FileHelper
 from automaton_commons.utils.BasicAutoCore import BasicAutoCore
+from automaton_commons.utils.IniValidator import IniValidator
 from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.utils.SettingsCache import SettingsCache
 from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.utils.Key import Key
 from yorha import (
@@ -46,7 +50,14 @@ class BasicAuto(BasicAutoCore):
             Sleep(350 - timeSinceKeyPressed)
         Send("{LButton up}")
 
-    # Loot everything rapidly when holding down F
+    # Loot everything rapidly when holding down the Interact key
+    @classmethod
+    def LootHoldKey(cls) -> str:
+        """The Interact key while hold-to-loot is on, "" when it is off."""
+        section = FileHelper.Ini.Config.Section.HOTKEYS
+        enabled = IniValidator.ValidateBool(SettingsCache.Read(BasicAutoCoreHost.CONF_FILE, section, "LootHoldEnabled", 1))
+        return Key.Interact if enabled else ""
+
     @classmethod
     def LootPress(cls):
         # The global 25 ms key delay would add 75 ms per loop

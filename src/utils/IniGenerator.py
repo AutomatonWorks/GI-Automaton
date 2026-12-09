@@ -21,7 +21,7 @@ from automaton_gui.SharedKeys import (
 )
 
 CONF = IniFile(
-    version=14,
+    version=15,
     header="### DO NOT put comments after the value ###",
     sections=[
         Section("General", [
@@ -149,8 +149,7 @@ CONF = IniFile(
             *OverlayHotkeyKeys(),
             *HoldClickKeys(),
             *ContextActionKeys(),
-            Key("LootHoldEnabled", 1, "Hold the LootHoldHK key to loot everything around you rapidly. Value: 1 or 0"),
-            Key("LootHoldHK", "f"),
+            Key("LootHoldEnabled", 1, "Hold the Pick Up/Interact key to loot everything around you rapidly. Value: 1 or 0"),
         ]),
         Section("Backups", BackupKeys()),
         Section("Dev", [
@@ -245,6 +244,8 @@ CONF = IniFile(
             "0": "launch_menu", "1": "open_game", "2": "log_in", "3": "dailies",
             "4": "dailies_miliastra",
         })],
+        # hold-to-loot follows the Interact key instead of a key of its own
+        15: [DeleteKey("HotkeySettings", "LootHoldHK")],
     },
 )
 

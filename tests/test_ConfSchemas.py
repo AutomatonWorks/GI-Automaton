@@ -144,6 +144,16 @@ def test_EachModesKeysOnlyClashAmongThemselves(qapp, tmp_path):
     assert editor._HotkeyConflict("GameKeySettings.myriad_key_2", "F11") == ""
 
 
+def test_QolMenusAndDialogueKeysOnlyClashAmongThemselves(qapp, tmp_path):
+    editor = KeybindsEditor(tmp_path / "k.conf")
+    editor._controls["QoLKeys.qol_up"].SetValue("F10")
+    editor._controls["QoLKeys.qol_dialogue_auto"].SetValue("F11")
+    assert editor._HotkeyConflict("QoLKeys.qol_down", "F10") == "Up"
+    assert editor._HotkeyConflict("QoLKeys.qol_down", "F11") == ""
+    assert editor._HotkeyConflict("QoLKeys.qol_dialogue_log", "F11") == "Auto"
+    assert editor._HotkeyConflict("QoLKeys.qol_dialogue_log", "F10") == ""
+
+
 def test_KeybindsShareOneHotkeysettingsSection(qapp, tmp_path):
     # every hotkey section of every tab writes the same [HotkeySettings] header,
     # only the on-screen heading differs

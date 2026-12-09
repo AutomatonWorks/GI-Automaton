@@ -7,6 +7,7 @@ from automaton_gui.Inischema import FindSchema, LoadSchema
 from automaton_gui.screens.GeneralTabs import GeneralTabs, LaunchDisplaySettings
 from automaton_gui.screens.QolSettings import QolButtonsTab, QolKeySetting
 from automaton_gui.screens.SettingsSchema import (
+    BoolSetting,
     ChoiceSetting,
     FileSetting,
     GameKeySetting,
@@ -22,7 +23,6 @@ from automaton_gui.screens.SettingsSchema import (
     SettingTab,
     Tab,
     TextSetting,
-    ToggledHotkeySetting,
 )
 from automaton_gui.screens.SharedSettings import (
     AccountSwitcherSection,
@@ -48,6 +48,7 @@ MAIL_FIELD_WIDTH = 210
 # Miliastra and Myriad Melodies keys only clash among themselves: each mode has its own keybinds
 MILIASTRA_KEYS = "miliastra"
 MYRIAD_KEYS = "myriad"
+QOL_DIALOGUE_KEYS = "qol_dialogue"
 # the Myriad Melodies lane keys sit over the game's own lane bar, on the key letters under each lane
 MYRIAD_LANES_IMAGE = Path(__file__).resolve().parent / "assets" / "myriad_lanes.png"
 MYRIAD_LANE_XS = (0.085, 0.251, 0.417, 0.583, 0.748, 0.914)
@@ -155,15 +156,13 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
         return HotkeySetting(key, Kt(labelKey, labelDefault), default=CONF.Default("HotkeySettings", key))
 
     def Qk(key: str, labelDefault: str) -> Setting:
-        return QolKeySetting(CONF, strings, key, labelDefault)
+        return QolKeySetting(CONF, strings, key, labelDefault, group=QOL_DIALOGUE_KEYS)
 
-    lootHold = ToggledHotkeySetting(
-        "LootHoldHK",
-        Kt("loot_hold", "Hold to auto loot"),
+    lootHold = BoolSetting(
         "LootHoldEnabled",
-        default=CONF.Default("HotkeySettings", "LootHoldHK"),
-        toggleDefault=CONF.Default("HotkeySettings", "LootHoldEnabled"),
-        help=Kt("loot_hold_help", "While the key is held in the world, loot everything around you rapidly. Untick to use the key normally."),
+        Kt("loot_hold", "Hold to auto loot"),
+        default=CONF.Default("HotkeySettings", "LootHoldEnabled"),
+        help=Kt("loot_hold_help", "While the Pick Up/Interact key is held in the world, loot everything around you rapidly."),
     )
     return [
         MacrosTab(
@@ -192,7 +191,7 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
             ),
             AccountSwitcherSection(CONF, strings),
         ),
-        AutomatonControlsTab(CONF, strings, assists=tuple(lootHold)),
+        AutomatonControlsTab(CONF, strings, assists=(lootHold,)),
         GameKeysTab(
             strings,
             GridSection(
@@ -201,7 +200,7 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
                 [Gk("characters_key", "characters", "Characters"), Gk("handbook_key", "handbook", "Handbook")],
                 [Gk("bag_key", "bag", "Bag"), Gk("battlepass_key", "battle_pass", "Battle pass")],
                 [Gk("map_key", "map", "Map"), Gk("events_key", "events", "Events")],
-                [Gk("interact_key", "interact", "Interact"), Gk("party_slot_1_key", "party_slot_1", "Party slot 1")],
+                [Gk("interact_key", "interact", "Pick Up/Interact"), Gk("party_slot_1_key", "party_slot_1", "Party slot 1")],
                 [Gk("move_forward_key", "move_forward", "Move forward"), Gk("party_slot_2_key", "party_slot_2", "Party slot 2")],
                 [Gk("move_left_key", "move_left", "Move left"), Gk("party_slot_3_key", "party_slot_3", "Party slot 3")],
                 [Gk("move_right_key", "move_right", "Move right"), Gk("party_slot_4_key", "party_slot_4", "Party slot 4")],
@@ -225,7 +224,7 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
             GridSection(
                 "GameKeySettings",
                 Kt("section_miliastra_keys", "Miliastra Wonderland keys"),
-                [Mk("mw_interact_key", "mw_interact", "Interact"), Mk("mw_gameplay_guide_key", "mw_gameplay_guide", "Gameplay Guide")],
+                [Mk("mw_interact_key", "mw_interact", "Pick Up/Interact"), Mk("mw_gameplay_guide_key", "mw_gameplay_guide", "Gameplay Guide")],
                 [Mk("mw_room_key", "mw_room", "Room"), Mk("mw_current_lobby_key", "mw_current_lobby", "Current Lobby")],
                 [Mk("mw_party_slot_1_key", "mw_party_slot_1", "Party slot 1"), Mk("mw_pass_key", "mw_pass", "Miliastra Pass")],
                 [Mk("mw_party_slot_2_key", "mw_party_slot_2", "Party slot 2"), Mk("mw_popular_key", "mw_popular", "Popular Wonderlands")],

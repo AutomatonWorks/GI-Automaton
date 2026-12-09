@@ -46,7 +46,7 @@ class MacroSuites:
             if bindingState == cls.lastBindingState:
                 return
             cls.lastBindingState = bindingState
-            lootKey = BasicAuto.ReadToggledKey("LootHoldHK", "LootHoldEnabled", "f")
+            lootKey = BasicAuto.LootHoldKey()
             contextHotkey = BasicAuto.ContextActionHotkey()
 
             if inGame:
