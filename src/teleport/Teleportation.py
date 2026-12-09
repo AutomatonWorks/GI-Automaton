@@ -30,6 +30,8 @@ LOBBY_MILIASTRA = "miliastra"
 
 # How long "Already in ..." stays in the status overlay before the trip ends
 ALREADY_THERE_MS = 2000
+# How long a freshly opened map gets to show Teyvat's Abyss and Theater pills
+TEYVAT_MAP_CHECK_MS = 500
 
 
 class Teleportation:
@@ -150,16 +152,30 @@ class Teleportation:
         WaitSettled(Game.UI.IN_GAME, LOAD_TIMEOUT_MS)
         return True
 
+    # Opens the map on Teyvat. Teyvat's own map already is; the Theater and Miliastra need the map menu
+    # to switch to it.
     @staticmethod
-    def ToSpiralAbyss():
-        Logger.Log("+=+=+ Teleporting to Spiral Abyss +=+=+", LogLevel.DEBUG)
+    def _OpenTeyvatMap():
         OpenByKey(MapNavigation.MAP_KEY, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
+        if WaitSettled(AnyOf(MapNavigation.ABYSS_PILL, MapNavigation.THEATER_PILL), TEYVAT_MAP_CHECK_MS):
+            return
+        Logger.Log("Not on Teyvat's map -> switching through the map menu.", LogLevel.DEBUG)
         MapNavigation.OpenMapMenu()
         MapNavigation.ClickOnMapMenuOption(Nation.MONDSTADT)
         WaitSettled(MapNavigation.MAP_ICON, UI_TIMEOUT_MS)
-        Click(MapNavigation.Teleport.Abyss_1)
+
+    # The selected point's panel teleports on the Interact key, no need to move to its button
+    @staticmethod
+    def _TeleportFromPanel():
         if MapNavigation.TpPossible():
-            Click(MapNavigation.Teleport.CONFIRM)
+            SendKey(Key.Interact)
+
+    @staticmethod
+    def ToSpiralAbyss():
+        Logger.Log("+=+=+ Teleporting to Spiral Abyss +=+=+", LogLevel.DEBUG)
+        Teleportation._OpenTeyvatMap()
+        if MapNavigation.ABYSS_PILL.Click(UI_TIMEOUT_MS, 0, 0):
+            Teleportation._TeleportFromPanel()
 
     @staticmethod
     def ToImaginariumTheater():
@@ -171,14 +187,11 @@ class Teleportation:
             Miliastra.LeaveMiliastra()
             WaitSettled(Game.UI.IN_GAME, LOAD_TIMEOUT_MS)
 
-        OpenByKey(MapNavigation.MAP_KEY, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
-        MapNavigation.OpenMapMenu()
-        MapNavigation.ClickOnMapMenuOption(Nation.MONDSTADT)
-        WaitSettled(MapNavigation.MAP_ICON, UI_TIMEOUT_MS)
-        Click(MapNavigation.Teleport.IT_1)
-        if MapNavigation.TpPossible():
-            Click(MapNavigation.Teleport.CONFIRM)
+        Teleportation._OpenTeyvatMap()
+        if MapNavigation.THEATER_PILL.Click(UI_TIMEOUT_MS, 0, 0):
+            Teleportation._TeleportFromPanel()
 
+    # Stygian_1 is a spot on the map seen from Mondstadt, so the map menu is always needed to centre it there
     @staticmethod
     def ToStygianOnslaught():
         Logger.Log("+=+=+ Teleporting to Stygian Onslaught +=+=+", LogLevel.DEBUG)
@@ -188,5 +201,4 @@ class Teleportation:
         WaitSettled(MapNavigation.MAP_ICON, UI_TIMEOUT_MS)
         ZoomOut(App.ZOOM_MAX_AMOUNT)
         Click(MapNavigation.Teleport.Stygian_1)
-        if MapNavigation.TpPossible():
-            Click(MapNavigation.Teleport.CONFIRM)
+        Teleportation._TeleportFromPanel()

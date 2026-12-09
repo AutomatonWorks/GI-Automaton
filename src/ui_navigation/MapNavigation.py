@@ -41,6 +41,20 @@ class MapNavigation:
         Resolution.QHD: [3283, 46, 3289, 50, Offset.NONE],
     })
 
+    # The Abyss and Theater pills at the top right of Teyvat's map; clicking one opens its teleport panel.
+    # They slide sideways with the modes done, hence the long strips. Not on the Theater's or Miliastra's own
+    # maps, where the map menu has to switch to Teyvat first.
+    # Cyan at the bottom of the Abyss icon's diamond
+    ABYSS_PILL = PixelDef("0x00F4FF", Position.R, AspectRatio.U, "MapNavigation.ABYSS_PILL", {
+        Resolution.FHD: [1180, 55, 2455, 59, Offset.NONE],
+        Resolution.QHD: [1600, 74, 3300, 78, Offset.NONE],
+    })
+    # Cyan band across the Theater icon's diamond
+    THEATER_PILL = PixelDef("0x00CCFF", Position.R, AspectRatio.U, "MapNavigation.THEATER_PILL", {
+        Resolution.FHD: [1180, 51, 2455, 54, Offset.NONE],
+        Resolution.QHD: [1600, 68, 3300, 72, Offset.NONE],
+    })
+
     class Teleport:
         CONFIRM = PixelDef("0xFFCC33", Position.L, AspectRatio.U, "Teleport.CONFIRM", {
             Resolution.FHD: [2036, 1009, Offset.LEFT],
@@ -50,14 +64,6 @@ class MapNavigation:
         FIRST_OPTION = PixelDef("", Position.R, AspectRatio.U, "Teleport.FIRST_OPTION", {
             Resolution.FHD: [1800, 735, Offset.NONE],
             Resolution.QHD: [2381, 976, Offset.NONE],
-        })
-        Abyss_1 = PixelDef("", Position.R, AspectRatio.U, "Teleport.Abyss_1", {
-            Resolution.FHD: [1994, 47, Offset.NONE],
-            Resolution.QHD: [2682, 62, Offset.NONE],
-        })
-        IT_1 = PixelDef("", Position.R, AspectRatio.U, "Teleport.IT_1", {
-            Resolution.FHD: [2324, 49, Offset.NONE],
-            Resolution.QHD: [3127, 63, Offset.NONE],
         })
         Stygian_1 = PixelDef("", Position.C, AspectRatio.U, "Teleport.Stygian_1", {
             Resolution.FHD: [1012, 1042, Offset.NONE],
