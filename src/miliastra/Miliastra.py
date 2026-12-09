@@ -4,7 +4,16 @@ from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, ClickWhile, GridCell, SendKey
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen, OpenByKey, ScreenNavError
+from automaton_commons.screen.ScreenNav import (
+    LOAD_TIMEOUT_MS,
+    UI_TIMEOUT_MS,
+    BackToScreen,
+    IsInScreen,
+    OpenByKey,
+    ScreenNavError,
+    WaitGone,
+    WaitSettled,
+)
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.types.PixelGroup import AnyOf
 from automaton_commons.utils import Logger as LoggerModule
@@ -213,7 +222,7 @@ class Miliastra:
 
         try:
             # TP to public lobby
-            if IsInScreen(Game.UI.IN_GAME, 500):
+            if IsInScreen(AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT), 500):
                 OpenByKey(MapNavigation.MAP_KEY, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
             if IsInScreen(MapNavigation.MAP_ICON, 1000):
                 MapNavigation.OpenMapMenu()
@@ -221,8 +230,7 @@ class Miliastra:
 
                 ClickWhile(Confirm.OPTIONS_2, Confirm.OPTIONS_2, 2000, 0, 5000, 200)
                 Logger.Log("== Waiting for MW to load", LogLevel.DEBUG)
-                IsInScreen(Miliastra.PAIMON_ICON, 10000)
-                Sleep(1300)
+                WaitSettled(Miliastra.PAIMON_ICON, LOAD_TIMEOUT_MS)
         except Exception as e:
             Logger.Log(f"Message: {e}\n", LogLevel.ERROR)
             Logger.Log("Error Stack: " + traceback.format_exc() + "\n", LogLevel.ERROR)
@@ -238,12 +246,12 @@ class Miliastra:
 
         if IsInScreen(Miliastra.PAIMON_ICON, 20000):
             SendKey("esc")
-            if IsInScreen(Game.PaimonMenu.RETURN_ICON, 1000):
+            if WaitSettled(Game.PaimonMenu.RETURN_ICON, UI_TIMEOUT_MS):
                 Click(Game.PaimonMenu.RETURN_TO_TEYVAT)
-                if Confirm.OPTIONS_2.Wait(2000, 0, LoggerModule.LOG_WAIT):
-                    Click(Confirm.OPTIONS_2, 300)
-                    Sleep(3000)
-                    IsInScreen(Game.UI.IN_GAME, 10000)
+                if WaitSettled(Confirm.OPTIONS_2, UI_TIMEOUT_MS):
+                    Click(Confirm.OPTIONS_2)
+                    WaitGone(Miliastra.PAIMON_ICON, LOAD_TIMEOUT_MS)
+                    WaitSettled(Game.UI.IN_GAME, LOAD_TIMEOUT_MS)
 
     # =======================================
     # MW Stage Room functions

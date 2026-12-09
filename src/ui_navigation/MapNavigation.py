@@ -1,6 +1,6 @@
 from automaton_commons.LibCommon import Click, GridCell
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import IsInScreen
+from automaton_commons.screen.ScreenNav import SETTLE_MS, UI_TIMEOUT_MS, WaitGone, WaitSettled
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils import Logger as LoggerModule
 from automaton_commons.utils.Logger import Logger, LogLevel
@@ -34,6 +34,11 @@ class MapNavigation:
     HEADER_LINE_2 = PixelDef("0xC0A880", Position.R, AspectRatio.U, "MapNavigation.HEADER_LINE_2", {
         Resolution.FHD: [1349, 133, 1403, 147, Offset.NONE],
         Resolution.QHD: [2538, 178, 2640, 196, Offset.NONE],
+    })
+    # Centre of the close X at the top right of the region menu (Mondstadt, Liyue...): only there while it is open
+    MENU_CLOSE = PixelDef("0xECE5D8", Position.R, AspectRatio.U, "MapNavigation.MENU_CLOSE", {
+        Resolution.FHD: [2442, 35, 2447, 38, Offset.NONE],
+        Resolution.QHD: [3283, 46, 3289, 50, Offset.NONE],
     })
 
     class Teleport:
@@ -82,15 +87,17 @@ class MapNavigation:
     @classmethod
     def OpenMapMenu(cls):
         Logger.Log("+=+=+ OpenMapMenu +=+=+", LogLevel.DEBUG)
-        if IsInScreen(cls.MAP_ICON, 1000):
+        if WaitSettled(cls.MAP_ICON, UI_TIMEOUT_MS):
             Click(cls.MAP_ICON.Get().GetBottomRightCoords())
 
     @classmethod
     def CountMapMenuHeaderLines(cls):
+        # once the menu is open its header lines are drawn, so they need no wait of their own
+        WaitSettled(cls.MENU_CLOSE, UI_TIMEOUT_MS)
         headerLines = 0
-        if cls.HEADER_LINE_1.Wait(500, 0, LoggerModule.LOG_WAIT):
+        if cls.HEADER_LINE_1.Wait(1, 0, LoggerModule.LOG_WAIT):
             headerLines = 1
-            if cls.HEADER_LINE_2.Wait(100, 0, LoggerModule.LOG_WAIT):
+            if cls.HEADER_LINE_2.Wait(1, 0, LoggerModule.LOG_WAIT):
                 headerLines = 2
         return headerLines
 
@@ -111,12 +118,14 @@ class MapNavigation:
         x = cell[0]
         y = cell[1] + (groupGaps * Offset.MAP_MENU_GROUP_GAP.Get()) + ((headerLines - 1) * Offset.MAP_MENU_HEADER_LINE.Get())
         Logger.Log(f"Clicking on Nation at coordinates: [{x}, {y}]", LogLevel.VERBOSE)
-        Click([x, y], 400)
-        Sleep(400)
+        Click([x, y])
+        # the X goes away with the menu, or dims under the confirm box of Miliastra
+        WaitGone(cls.MENU_CLOSE, UI_TIMEOUT_MS)
+        Sleep(SETTLE_MS)
 
     @classmethod
-    def TpPossible(cls, delay=1000):
-        return cls.Teleport.CONFIRM.Wait(delay, 0, LoggerModule.LOG_WAIT)
+    def TpPossible(cls, delay=UI_TIMEOUT_MS):
+        return WaitSettled(cls.Teleport.CONFIRM, delay)
 
     # Clicks a map location and confirms the teleport popup.
     # Named TeleportTo to avoid a clash with the nested Teleport class.

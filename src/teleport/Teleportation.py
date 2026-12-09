@@ -1,6 +1,17 @@
+from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, SendKey, ZoomIn, ZoomOut
 from automaton_commons.screen.LibScreen import GetGameCenter
-from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen, OpenByKey, ScreenNavError
+from automaton_commons.screen.ScreenNav import (
+    LOAD_TIMEOUT_MS,
+    UI_TIMEOUT_MS,
+    BackToScreen,
+    IsInScreen,
+    OpenByKey,
+    ScreenNavError,
+    WaitGone,
+    WaitSettled,
+)
 from automaton_commons.types.PixelGroup import AnyOf
 from automaton_commons.utils.Logger import Logger, LogLevel
 from gi_automaton.Constants import App, Nation
@@ -8,69 +19,97 @@ from gi_automaton.miliastra.Miliastra import Miliastra
 from gi_automaton.ui_navigation.Bag import Bag
 from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.ui_navigation.MapNavigation import MapNavigation
-from gi_automaton.ui_navigation.Navigation import Confirm
 from gi_automaton.utils.Key import Key
 from gi_automaton.utils.Report import GlobalReport
 from yorha import Sleep
 
+# Lobby keys; each one is also the tail of its "navigation.label.*" string
+LOBBY_TEYVAT = "teyvat"
+LOBBY_TEAPOT = "teapot"
+LOBBY_MILIASTRA = "miliastra"
+
+# How long "Already in ..." stays in the status overlay before the trip ends
+ALREADY_THERE_MS = 2000
+
 
 class Teleportation:
+
+    # The Teapot goes first since its HUD also passes for Teyvat's. None while a menu or a loading
+    # screen hides all three.
+    @staticmethod
+    def CurrentLobby() -> str | None:
+        if IsInScreen(Game.UI.IN_TEAPOT, 50):
+            return LOBBY_TEAPOT
+        if IsInScreen(Miliastra.PAIMON_ICON, 50):
+            return LOBBY_MILIASTRA
+        if IsInScreen(Game.UI.IN_GAME, 50):
+            return LOBBY_TEYVAT
+        return None
+
+    # Backs out of any menu, then returns the lobby the trip starts from. None when there is nothing
+    # to do: already at the target (said in the status overlay) or the game could not be reached.
+    @staticmethod
+    def _StartingLobby(target: str) -> str | None:
+        inWorld = AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON)
+        if not IsInScreen(inWorld, 250):
+            Logger.Log("Not in a lobby -> going back to the game first.", LogLevel.DEBUG)
+            try:
+                BackToScreen(inWorld, 10, 500, 300)
+            except ScreenNavError as navErr:
+                GlobalReport.AddError(navErr)
+                return None
+        current = Teleportation.CurrentLobby()
+        if current == target:
+            Logger.Log("Already in " + target + ".", LogLevel.DEBUG)
+            place = Locale.Get("navigation.label." + target)
+            StatusOverlay.Step(Locale.Get("navigation.already_in").format(place=place))
+            Sleep(ALREADY_THERE_MS)
+            return None
+        return current
 
     @staticmethod
     def TeyvatVisit():
         Logger.Log("+=+=+ TeyvatVisit +=+=+", LogLevel.DEBUG)
-
-        if IsInScreen(Game.UI.IN_TEAPOT, 50):
-            Teleportation.TeapotVisit()
-            return
-        elif IsInScreen(Miliastra.PAIMON_ICON, 50):
+        current = Teleportation._StartingLobby(LOBBY_TEYVAT)
+        if current == LOBBY_TEAPOT:
+            Teleportation._TeapotGadget(LOBBY_TEYVAT)
+        elif current == LOBBY_MILIASTRA:
             Miliastra.LeaveMiliastra()
-            return
-        elif IsInScreen(Game.UI.IN_GAME, 50):
-            Logger.Log("Already in Teyvat.", LogLevel.DEBUG)
-            return
-
-        Logger.Log("Unknown Lobby/Place.", LogLevel.DEBUG)
 
     @staticmethod
     def TeapotVisit():
         Logger.Log("+=+=+ TeapotVisit +=+=+", LogLevel.DEBUG)
-
-        # When using this within Miliastra, will leave MW first
-        if IsInScreen(Miliastra.PAIMON_ICON, 250):
-            Logger.Log("In Miliastra -> Changing to Teyvat.", LogLevel.DEBUG)
+        current = Teleportation._StartingLobby(LOBBY_TEAPOT)
+        if current is None:
+            return
+        # The gadget only works in Teyvat, so Miliastra is left first
+        if current == LOBBY_MILIASTRA:
             Miliastra.LeaveMiliastra()
-            Sleep(2000)
+            WaitSettled(Game.UI.IN_GAME, LOAD_TIMEOUT_MS)
+        Teleportation._TeapotGadget(LOBBY_TEAPOT)
 
-        if IsInScreen(Game.UI.IN_TEAPOT, 250):
-            Logger.Log("In Teapot -> Changing to Teyvat.", LogLevel.DEBUG)
-            destination = "Teyvat"
-        elif IsInScreen(Game.UI.IN_GAME, 250):
-            Logger.Log("In Teyvat -> Changing to Teapot.", LogLevel.DEBUG)
-            destination = "Teapot"
-        else:
-            Logger.Log("Neither in Teyvat nor in Teapot.", LogLevel.DEBUG)
-            raise ScreenNavError("Can't visit the Teapot: not in Teyvat nor in the Teapot")
-
+    # Places the Serenitea Pot gadget, which goes in from Teyvat and out from inside
+    @staticmethod
+    def _TeapotGadget(destination: str):
         Bag.OpenGadgetMenu()
         teapotPos = Bag.FindFirst5star()
 
         if teapotPos:
-            # Within Gadget Menu
+            # Within Gadget Menu: the Interact key places the selected gadget
             Click(teapotPos)
-            Click(Confirm.BOTTOM_RIGHT)
+            SendKey(Key.Interact)
 
             # Outside Gadget Menu
-            if IsInScreen(Game.UI.IN_GAME, 2000) and Bag.DIALOGUE_BOX.Wait(500):
+            if WaitSettled(Game.UI.IN_GAME, UI_TIMEOUT_MS) and WaitSettled(Bag.DIALOGUE_BOX, UI_TIMEOUT_MS):
                 SendKey(Key.Interact)
-                Sleep(3000)
-                arrivedInTeyvat = (destination == "Teyvat") and IsInScreen(Game.UI.IN_GAME, 20000)
-                arrivedInTeapot = (destination == "Teapot") and IsInScreen(Game.UI.IN_TEAPOT, 20000)
-                if arrivedInTeyvat or arrivedInTeapot:
+                # the HUD stays up for a moment after Interact, so wait for the loading screen before the arrival
+                WaitGone(Game.UI.IN_GAME, UI_TIMEOUT_MS)
+                arrival = Game.UI.IN_TEAPOT if (destination == LOBBY_TEAPOT) else Game.UI.IN_GAME
+                if WaitSettled(arrival, LOAD_TIMEOUT_MS):
                     Logger.Log("Reached " + destination + ".", LogLevel.DEBUG)
                     return
         Logger.Log(destination + " cant be accessed.", LogLevel.DEBUG)
-        if destination == "Teapot":
+        if destination == LOBBY_TEAPOT:
             try:
                 BackToScreen(Game.UI.IN_GAME, 10, 500, 300)
             except ScreenNavError as navErr:
@@ -79,29 +118,15 @@ class Teleportation:
     @staticmethod
     def MiliastraVisit():
         Logger.Log("+=+=+ MiliastraVisit +=+=+", LogLevel.DEBUG)
+        if Teleportation._StartingLobby(LOBBY_MILIASTRA) is None:
+            return
 
+        Miliastra.EnterMiliastra()
         if IsInScreen(Miliastra.PAIMON_ICON, 250):
-            Logger.Log("In Miliastra -> Changing to Teyvat.", LogLevel.DEBUG)
-            destination = "Teyvat"
-        elif IsInScreen(Game.UI.IN_GAME, 250):
-            Logger.Log("In Teyvat -> Changing to Miliastra.", LogLevel.DEBUG)
-            destination = "Miliastra"
-        else:
-            Logger.Log("Neither in Teyvat nor in Miliastra.", LogLevel.DEBUG)
-            raise ScreenNavError("Can't visit Miliastra: not in Teyvat nor in Miliastra")
+            Logger.Log("Reached Miliastra.", LogLevel.DEBUG)
+            return
 
-        if destination == "Miliastra":
-            Miliastra.EnterMiliastra()
-            if IsInScreen(Miliastra.PAIMON_ICON, 250):
-                Logger.Log("Reached " + destination + ".", LogLevel.DEBUG)
-                return
-        elif destination == "Teyvat":
-            Miliastra.LeaveMiliastra()
-            if IsInScreen(Game.UI.IN_GAME, 250):
-                Logger.Log("Reached " + destination + ".", LogLevel.DEBUG)
-                return
-
-        Logger.Log(destination + " cant be accessed.", LogLevel.DEBUG)
+        Logger.Log("Miliastra cant be accessed.", LogLevel.DEBUG)
         try:
             BackToScreen(Game.UI.IN_GAME, 10, 500, 300)
         except ScreenNavError as navErr:
@@ -116,13 +141,13 @@ class Teleportation:
         ZoomIn(App.ZOOM_MAX_AMOUNT)
         Click(MapNavigation.KATH_WAYPOINTS.get(selectedNation, GetGameCenter()))
         if selectedNation not in MapNavigation.KATH_SINGLE_OPTION:
-            Click(MapNavigation.Teleport.FIRST_OPTION, 600)
+            Click(MapNavigation.Teleport.FIRST_OPTION)
         if not MapNavigation.TpPossible():
             Logger.Log("Teleport not possible in this Nation.", LogLevel.DEBUG)
             return False
         SendKey(Key.Interact)
-        IsInScreen(Game.UI.IN_GAME, 20000)
-        Sleep(1000)
+        WaitGone(MapNavigation.MAP_ICON, UI_TIMEOUT_MS)
+        WaitSettled(Game.UI.IN_GAME, LOAD_TIMEOUT_MS)
         return True
 
     @staticmethod
@@ -131,9 +156,10 @@ class Teleportation:
         OpenByKey(MapNavigation.MAP_KEY, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
         MapNavigation.OpenMapMenu()
         MapNavigation.ClickOnMapMenuOption(Nation.MONDSTADT)
-        Click(MapNavigation.Teleport.Abyss_1, 300)
+        WaitSettled(MapNavigation.MAP_ICON, UI_TIMEOUT_MS)
+        Click(MapNavigation.Teleport.Abyss_1)
         if MapNavigation.TpPossible():
-            Click(MapNavigation.Teleport.CONFIRM, 500)
+            Click(MapNavigation.Teleport.CONFIRM)
 
     @staticmethod
     def ToImaginariumTheater():
@@ -143,14 +169,15 @@ class Teleportation:
         if IsInScreen(Miliastra.PAIMON_ICON, 250):
             Logger.Log("In Miliastra -> Changing to Teyvat.", LogLevel.DEBUG)
             Miliastra.LeaveMiliastra()
-            Sleep(2000)
+            WaitSettled(Game.UI.IN_GAME, LOAD_TIMEOUT_MS)
 
         OpenByKey(MapNavigation.MAP_KEY, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
         MapNavigation.OpenMapMenu()
         MapNavigation.ClickOnMapMenuOption(Nation.MONDSTADT)
-        Click(MapNavigation.Teleport.IT_1, 300)
+        WaitSettled(MapNavigation.MAP_ICON, UI_TIMEOUT_MS)
+        Click(MapNavigation.Teleport.IT_1)
         if MapNavigation.TpPossible():
-            Click(MapNavigation.Teleport.CONFIRM, 500)
+            Click(MapNavigation.Teleport.CONFIRM)
 
     @staticmethod
     def ToStygianOnslaught():
@@ -158,7 +185,8 @@ class Teleportation:
         OpenByKey(MapNavigation.MAP_KEY, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
         MapNavigation.OpenMapMenu()
         MapNavigation.ClickOnMapMenuOption(Nation.MONDSTADT)
-        ZoomOut()
-        Click(MapNavigation.Teleport.Stygian_1, 300)
+        WaitSettled(MapNavigation.MAP_ICON, UI_TIMEOUT_MS)
+        ZoomOut(App.ZOOM_MAX_AMOUNT)
+        Click(MapNavigation.Teleport.Stygian_1)
         if MapNavigation.TpPossible():
-            Click(MapNavigation.Teleport.CONFIRM, 500)
+            Click(MapNavigation.Teleport.CONFIRM)

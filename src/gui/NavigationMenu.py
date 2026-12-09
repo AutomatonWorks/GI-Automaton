@@ -1,3 +1,5 @@
+import threading
+
 from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
@@ -36,9 +38,12 @@ def _Run(label: str, action):
 class NavigationMenu:
 
     _showing = False
+    # The hotkey can fire again from another thread while the menu is open.
+    _showingLock = threading.Lock()
 
     @classmethod
-    def Sections(cls) -> list[dict]:
+    # currentLobby is a Teleportation.LOBBY_* key; its button is disabled. None (a menu is open) disables none.
+    def Sections(cls, currentLobby: str | None = None) -> list[dict]:
         teyvat = Locale.Get("navigation.label.teyvat")
         teapot = Locale.Get("navigation.label.teapot")
         miliastra = Locale.Get("navigation.label.miliastra")
@@ -48,8 +53,11 @@ class NavigationMenu:
         abyss = Locale.Get("navigation.label.abyss")
         theater = Locale.Get("navigation.label.theater")
         stygian = Locale.Get("navigation.label.stygian")
+        here = Locale.Get("navigation.label." + currentLobby) if currentLobby else None
+        note = Locale.Get("navigation.currently_in").format(place=here) if here else Locale.Get("navigation.in_a_menu")
         return [
-            {"title": Locale.Get("navigation.section.lobbies"), "cols": 3, "items": [
+            {"title": Locale.Get("navigation.section.lobbies"), "cols": 3, "disabled": (here,),
+             "note": note, "items": [
                 (teyvat, _Run(teyvat, lambda: _Teleportation().TeyvatVisit())),
                 (teapot, _Run(teapot, lambda: _Teleportation().TeapotVisit())),
                 (miliastra, _Run(miliastra, lambda: _Teleportation().MiliastraVisit())),
@@ -72,9 +80,15 @@ class NavigationMenu:
         if not GuiBridge.IsConnected():
             Logger.Log("GUI host not connected; cannot open the navigation menu.", LogLevel.WARN)
             return
-        if cls._showing:
+        # Same guard as MacroMenuCore.Show: a press while this menu, or a window a running trip waits on,
+        # is open brings that window back in front of the game instead.
+        with cls._showingLock:
+            alreadyShowing = cls._showing or GuiBridge.WaitingOnWindow()
+            if not alreadyShowing:
+                cls._showing = True
+        if alreadyShowing:
+            GuiBridge.ActivateHostWindow()
             return
-        cls._showing = True
         try:
             reply = GuiBridge.RequestWhileShown("show_macro", cls._Payload())
         finally:
@@ -91,7 +105,7 @@ class NavigationMenu:
     @classmethod
     def _Payload(cls) -> dict:
         return {
-            "sections": SectionsJson(cls.Sections()),
+            "sections": SectionsJson(cls.Sections(_Teleportation().CurrentLobby())),
             "title": Locale.Get("gui.navigation.title"),
             "heading": Locale.Get("gui.navigation.heading"),
             "help": False,

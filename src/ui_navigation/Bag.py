@@ -1,6 +1,6 @@
 from automaton_commons.LibCommon import Click, GridCell
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import OpenByKey
+from automaton_commons.screen.ScreenNav import OpenByKey, ScreenNavError
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.Logger import Logger, LogLevel
 from gi_automaton.screen.Offset import Offset
@@ -21,6 +21,8 @@ class Bag:
         Resolution.QHD: [1845, 28, Offset.NONE],
     })
     MAX_PER_QUICKSWAP_MENU = 4
+    BAG_KEY_TRIES = 3
+    BAG_OPEN_MS = 1500
 
     # Ordered as the first 5 star in any Bag, so what is being checked is the leftest star
     FIRST_5STAR = PixelDef("0xFFCC32", Position.C, AspectRatio.U, "Bag.FIRST_5STAR", {
@@ -37,7 +39,15 @@ class Bag:
     def OpenGadgetMenu(cls):
         Logger.Log("+=+=+ OpenGadgetMenu +=+=+", LogLevel.DEBUG)
 
-        OpenByKey(Key.Bag, cls.BAG_ICON, Game.UI.IN_GAME, 5000, 250, 250)
+        # Right after a load (leaving Miliastra) the HUD is up before the game takes keys, so the press can be lost
+        for attempt in range(1, cls.BAG_KEY_TRIES + 1):
+            try:
+                OpenByKey(Key.Bag, cls.BAG_ICON, Game.UI.IN_GAME, cls.BAG_OPEN_MS, 250, 250)
+                break
+            except ScreenNavError:
+                if attempt == cls.BAG_KEY_TRIES:
+                    raise
+                Logger.Log("The Bag didn't open, pressing its key again.", LogLevel.DEBUG)
         if not cls.GADGET_ICON.Wait():
             Logger.Log("Opening in Bag: Gadget Menu", LogLevel.DEBUG)
             Click(cls.GADGET_ICON)

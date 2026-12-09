@@ -81,6 +81,7 @@ def SectionsJson(sections: list[dict]) -> list[dict]:
         items = []
         for item in section["items"]:
             label = item[0]
-            items.append({"id": label, "label": label})
-        out.append({"title": section["title"], "columns": section["cols"], "items": items})
+            items.append({"id": label, "label": label, "enabled": label not in section.get("disabled", ())})
+        out.append({"title": section["title"], "columns": section["cols"], "items": items,
+                    "note": section.get("note", "")})
     return out
