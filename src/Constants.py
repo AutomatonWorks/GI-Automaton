@@ -5,7 +5,9 @@
 class App:
     name = "Genshin-Automaton"
     gameExecutable = "GenshinImpact.exe"
-    minCommons = "2.59.0"
+    minCommons = "2.65.0"
+    # GitHub repo whose releases carry the exe (updates.AppUpdater)
+    releaseRepo = "AutomatonWorks/GI-Automaton"
     ZOOM_AMOUNT = 70
     ZOOM_MAX_AMOUNT = 200
     # Genshin has no exclamation-mark detection
