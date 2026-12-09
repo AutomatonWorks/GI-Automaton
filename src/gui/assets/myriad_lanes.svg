@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="200" viewBox="0 0 1200 200">
+  <!-- Myriad Melodies lane bar. Colours are theme tokens the GUI swaps for the active palette:
+       #fe0001 surface, #fe0002 border, #fe0003 subtle, #fe0004 accent. Lanes sit at x 100 + 200n. -->
+  <defs>
+    <linearGradient id="lane" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fe0003" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fe0003" stop-opacity="0.7"/>
+    </linearGradient>
+    <linearGradient id="hit" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fe0003" stop-opacity="0"/>
+      <stop offset="0.06" stop-color="#fe0003" stop-opacity="0.8"/>
+      <stop offset="0.94" stop-color="#fe0003" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#fe0003" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="1199" height="199" fill="none" stroke="#fe0002"/>
+  <g fill="url(#lane)">
+    <rect x="99" y="0" width="2" height="118"/>
+    <rect x="299" y="0" width="2" height="118"/>
+    <rect x="499" y="0" width="2" height="118"/>
+    <rect x="699" y="0" width="2" height="118"/>
+    <rect x="899" y="0" width="2" height="118"/>
+    <rect x="1099" y="0" width="2" height="118"/>
+  </g>
+  <rect x="20" y="117" width="1160" height="2" fill="url(#hit)"/>
+  <g fill="#fe0004" fill-opacity="0.18">
+    <circle cx="100" cy="118" r="20"/>
+    <circle cx="300" cy="118" r="20"/>
+    <circle cx="500" cy="118" r="20"/>
+    <circle cx="700" cy="118" r="20"/>
+    <circle cx="900" cy="118" r="20"/>
+    <circle cx="1100" cy="118" r="20"/>
+  </g>
+  <g fill="#fe0001" stroke="#fe0004" stroke-width="2.5">
+    <circle cx="100" cy="118" r="10"/>
+    <circle cx="300" cy="118" r="10"/>
+    <circle cx="500" cy="118" r="10"/>
+    <circle cx="700" cy="118" r="10"/>
+    <circle cx="900" cy="118" r="10"/>
+    <circle cx="1100" cy="118" r="10"/>
+  </g>
+</svg>

@@ -22,7 +22,7 @@ version = { file = "src/VERSION" }
 
 [tool.setuptools.package-data]
 gi_automaton = ["VERSION", ".img/*"]
-"gi_automaton.gui" = ["assets/*.png"]
+"gi_automaton.gui" = ["assets/*.svg"]
 # upstream HUD templates of the fishing bot, and the bots' attribution
 "gi_automaton.fishing" = ["assets/*/*.png", "CREDITS.txt"]
 "gi_automaton.myriad_melodies" = ["CREDITS.txt"]

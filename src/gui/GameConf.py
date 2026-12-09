@@ -49,10 +49,10 @@ MAIL_FIELD_WIDTH = 210
 MILIASTRA_KEYS = "miliastra"
 MYRIAD_KEYS = "myriad"
 QOL_DIALOGUE_KEYS = "qol_dialogue"
-# the Myriad Melodies lane keys sit over the game's own lane bar, on the key letters under each lane
-MYRIAD_LANES_IMAGE = Path(__file__).resolve().parent / "assets" / "myriad_lanes.png"
-MYRIAD_LANE_XS = (0.085, 0.251, 0.417, 0.583, 0.748, 0.914)
-MYRIAD_LANE_KEY_Y = 0.878
+# the Myriad Melodies lane keys sit under the lanes of a drawing of the game's lane bar
+MYRIAD_LANES_IMAGE = Path(__file__).resolve().parent / "assets" / "myriad_lanes.svg"
+MYRIAD_LANE_XS = tuple((100 + (200 * lane)) / 1200 for lane in range(6))
+MYRIAD_LANE_KEY_Y = 0.84
 
 DAILIES_AREA_DEFAULT = 0  # no dailies areas in Genshin
 
@@ -110,6 +110,7 @@ def GeneralSchema(
                         [100, Gt("end_screen.option_miliastra", "Miliastra")],
                     ],
                     default=CONF.Default("GameSettings", "end_screen"),
+                    fill=True,
                     help=Gt(
                         "end_screen.help",
                         "Where a big macro combination leaves you when it finishes.",
@@ -285,14 +286,14 @@ def AccountSchema(
     )
     kath = ChoiceSetting(
         "KathNation",
-        At("kath_nation.label", "-> Katheryne"),
+        At("kath_nation.label", "Katheryne"),
         dailiesAreas["Kath"],
         default=ACCOUNTS.Default("Account", "KathNation"),
         help=At("kath_nation.help", "Which Katheryne claims the dailies. Falls back to the others if this one cannot be reached."),
     )
     forge = ChoiceSetting(
         "ForgeNation",
-        At("forge_nation.label", "-> Forge"),
+        At("forge_nation.label", "Forge"),
         dailiesAreas["Forge"],
         default=ACCOUNTS.Default("Account", "ForgeNation"),
         help=At("forge_nation.help", "Which forge crafts the ore."),
@@ -311,7 +312,7 @@ def AccountSchema(
     )
     myriadMissesExtra = NumberSetting(
         "MyriadMissesExtra",
-        At("myriad_misses_extra.label", "+ up to"),
+        At("myriad_misses_extra.label", "Up to"),
         default=ACCOUNTS.Default("Account", "MyriadMissesExtra"),
         min=0,
         max=99999,
