@@ -54,6 +54,7 @@ class MacroSuites:
                     Hotkey(contextHotkey, lambda *_: BasicAuto.StrongAttack(), contextState)
                 if lootKey != "":
                     Hotkey("~$*" + lootKey, lambda *_: BasicAuto.LootPress(), "On")
+                    BasicAuto.ResumeLootIfHeld(lootKey)
             else:
                 # Enable right click to go back in menus if we're in a menu
                 if contextHotkey != "":

@@ -21,6 +21,7 @@ from yorha import (
     ThisHotkey,
     TimeSinceThisHotkey,
 )
+from yorha.Hotkeys import Dispatch
 
 
 class BasicAuto(BasicAutoCore):
@@ -30,6 +31,9 @@ class BasicAuto(BasicAutoCore):
     TOGGLE_SKIP_DIALOGUE = False
 
     LOOT_KEY_DELAY = -1
+    # the Paimon icon check spins for its whole timeout on a miss
+    LOOT_WORLD_CHECK_MS = 15
+    LOOT_PAUSED_POLL_MS = 50
     AUTOITEM_DELAY = 2000
     SKIPDIALOGUE_DELAY = 20
     SKIPDIALOGUE_IDLE_DELAY = 100
@@ -60,11 +64,25 @@ class BasicAuto(BasicAutoCore):
 
     @classmethod
     def LootPress(cls):
+        cls.LootWhileHeld(cls.PhysicalKey(ThisHotkey()))
+
+    # The hotkey is off in menus and fires only on a key down, and the keyboard stops repeating a held key once
+    # another one is pressed: a key pressed in a menu and still held back in the world would never loot.
+    @classmethod
+    def ResumeLootIfHeld(cls, lootKey: str):
+        if GetKeyState(lootKey, "P"):
+            Dispatch(lambda: cls.LootWhileHeld(lootKey))
+
+    @classmethod
+    def LootWhileHeld(cls, physical: str):
         # The global 25 ms key delay would add 75 ms per loop
         SetKeyDelay(cls.LOOT_KEY_DELAY)
-        physical = cls.PhysicalKey(ThisHotkey())
         while GetKeyState(physical, "P"):
-            cls.Loot()
+            # a press can open a dialogue or a menu; looting waits there instead of spamming it
+            if Game.UI.PAIMON_ICON.Wait(cls.LOOT_WORLD_CHECK_MS, 0, False):
+                cls.Loot()
+            else:
+                Sleep(cls.LOOT_PAUSED_POLL_MS)
 
     @staticmethod
     def Loot():
