@@ -6,6 +6,7 @@ from automaton_commons.screen.PixelMarker import PixelMarker
 from automaton_commons.types.PixelDef import PixelDef
 from gi_automaton.screen.Offset import Offset
 from gi_automaton.ui_navigation.keyhints.KeyCaps import KeyCaps
+from gi_automaton.ui_navigation.keyhints.SelectedTileGlow import SelectedTileGlow
 
 
 class EquipGrids:
@@ -67,17 +68,19 @@ class EquipGrids:
     PIXEL_VARIATION = 10
     WHEEL_NOTCHES = 9
 
+    # Shared with EquipButtons
+    WEAPON_MARKER = AllMarkers(PixelMarker([WEAPON_SORT_LEFT, WEAPON_SORT_RIGHT], PIXEL_VARIATION),
+                               PixelMarker([WEAPON_COMPARE], COMPARE_VARIATION),
+                               OcrMarker(WEAPON_TITLE, "screen.weapon_selection"))
+    ARTIFACT_MARKER = AllMarkers(PixelMarker([ARTIFACT_BUTTON_LEFT, ARTIFACT_BUTTON_RIGHT], PIXEL_VARIATION),
+                                 OcrMarker(ARTIFACT_TITLE, "screen.artifact_recommendations"))
+
     # Built after each settings save: the hint shows QoL keys.
     @classmethod
     def All(cls) -> list:
         wasdHint = KeyCaps.WasdHint(cls.KEY_HINT)
-        weapons = ItemGrid("Weapons", AllMarkers(
-            PixelMarker([cls.WEAPON_SORT_LEFT, cls.WEAPON_SORT_RIGHT], cls.PIXEL_VARIATION),
-            PixelMarker([cls.WEAPON_COMPARE], cls.COMPARE_VARIATION),
-            OcrMarker(cls.WEAPON_TITLE, "screen.weapon_selection")),
-            cls.WEAPON_FIRST_TILE, cls.WEAPON_LAST_TILE, 4, 5, wasdHint, cls.WHEEL_NOTCHES)
-        artifacts = ItemGrid("Artifacts", AllMarkers(
-            PixelMarker([cls.ARTIFACT_BUTTON_LEFT, cls.ARTIFACT_BUTTON_RIGHT], cls.PIXEL_VARIATION),
-            OcrMarker(cls.ARTIFACT_TITLE, "screen.artifact_recommendations")),
-            cls.ARTIFACT_FIRST_TILE, cls.ARTIFACT_LAST_TILE, 4, 5, wasdHint, cls.WHEEL_NOTCHES)
+        weapons = ItemGrid("Weapons", cls.WEAPON_MARKER, cls.WEAPON_FIRST_TILE, cls.WEAPON_LAST_TILE, 4, 5, wasdHint,
+                           cls.WHEEL_NOTCHES, SelectedTileGlow.Find)
+        artifacts = ItemGrid("Artifacts", cls.ARTIFACT_MARKER, cls.ARTIFACT_FIRST_TILE, cls.ARTIFACT_LAST_TILE, 4, 5,
+                             wasdHint, cls.WHEEL_NOTCHES, SelectedTileGlow.Find)
         return [weapons, artifacts]

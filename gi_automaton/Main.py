@@ -143,6 +143,7 @@ def RegisterScreenKeys() -> None:
     from gi_automaton.ui_navigation.keyhints.BagGrids import BagGrids
     from gi_automaton.ui_navigation.keyhints.CraftGrids import CraftGrids
     from gi_automaton.ui_navigation.keyhints.DialogueScreen import DialogueScreen
+    from gi_automaton.ui_navigation.keyhints.EquipButtons import EquipButtons
     from gi_automaton.ui_navigation.keyhints.EquipGrids import EquipGrids
     from gi_automaton.ui_navigation.keyhints.EventsScreen import EventsScreen
     from gi_automaton.ui_navigation.keyhints.ForgeScreen import ForgeScreen
@@ -162,6 +163,7 @@ def RegisterScreenKeys() -> None:
     ScreenKeys.Register(TeapotScreen.All())
     ScreenKeys.Register(DialogueScreen.All())
     ScreenKeys.Register(EquipGrids.All())
+    ScreenKeys.Register(EquipButtons.All())
     ScreenKeys.Register(EventsScreen.All())
     ScreenKeys.Register(ForgeScreen.All())
     ScreenKeys.Register(QuantityKeys.All())
