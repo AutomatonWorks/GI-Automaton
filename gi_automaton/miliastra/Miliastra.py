@@ -6,6 +6,7 @@ from automaton_commons.LibCommon import Click, ClickWhile, GridCell, SendKey, Se
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.screen.ScreenNav import (
     LOAD_TIMEOUT_MS,
+    SETTLE_MS,
     UI_TIMEOUT_MS,
     BackToScreen,
     IsInScreen,
@@ -250,14 +251,13 @@ class Miliastra:
         Logger.Log("+=+=+ LeaveMiliastra +=+=+", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("miliastra.step_leaving"))
 
-        if IsInScreen(Miliastra.PAIMON_ICON, 20000):
-            SendKey("esc")
-            if WaitSettled(Game.PaimonMenu.RETURN_ICON, UI_TIMEOUT_MS):
-                Click(Game.PaimonMenu.RETURN_TO_TEYVAT)
-                if WaitSettled(Confirm.OPTIONS_2, UI_TIMEOUT_MS):
-                    Click(Confirm.OPTIONS_2)
-                    WaitGone(Miliastra.PAIMON_ICON, LOAD_TIMEOUT_MS)
-                    WaitSettled(Game.UI.IN_GAME, LOAD_TIMEOUT_MS)
+        if IsInScreen(Miliastra.PAIMON_ICON, 20000) and SendKeyUntil("esc", Game.PaimonMenu.RETURN_ICON, UI_TIMEOUT_MS, 2):
+            Sleep(SETTLE_MS)
+            Click(Game.PaimonMenu.RETURN_TO_TEYVAT)
+            if WaitSettled(Confirm.OPTIONS_2, UI_TIMEOUT_MS):
+                Click(Confirm.OPTIONS_2)
+                WaitGone(Miliastra.PAIMON_ICON, LOAD_TIMEOUT_MS)
+                WaitSettled(Game.UI.IN_GAME, LOAD_TIMEOUT_MS)
 
     # =======================================
     # MW Stage Room functions
@@ -305,8 +305,7 @@ class Miliastra:
         Logger.Log("+=+=+ Creating MW Room preferred stage +=+=+", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("miliastra.step_creating_room_preferred"))
         if IsInScreen(Miliastra.PAIMON_ICON, 20000):
-            SendKey(Key.MWPopular)
-            if IsInScreen(Miliastra.PopularMW.STAR, 20000):
+            if SendKeyUntil(Key.MWPopular, Miliastra.PopularMW.STAR):
                 Click(cls.PopularMW.COLLECTION, 500)
             else:
                 BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
@@ -434,7 +433,7 @@ class Miliastra:
         Logger.Log("+=+=+ Checking if we reached weekly exp limit +=+=+", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("miliastra.step_weekly_limit"))
         if IsInScreen(Miliastra.PAIMON_ICON, 20000):
-            SendKey(Key.MWGameplayGuide)
+            SendKeyUntil(Key.MWGameplayGuide, cls.WonderlandLevel.STAR)
 
         if cls.WonderlandLevel.STAR.Wait(delay, 0, LoggerModule.LOG_WAIT):
             limitReached = cls.IsWeeklyLimitShown()

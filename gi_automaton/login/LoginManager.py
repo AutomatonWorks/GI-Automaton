@@ -1,6 +1,6 @@
-from automaton_commons.LibCommon import Click, SendKey
+from automaton_commons.LibCommon import Click, SendKeyUntil
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen, ScreenNavError
+from automaton_commons.screen.ScreenNav import BackToScreen, ScreenNavError
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils import Logger as LoggerModule
 from automaton_commons.utils.Logger import Logger, LogLevel
@@ -98,8 +98,7 @@ class LoginManager(LoginCore):
     def LeaveToLoginScreen(cls):
         from gi_automaton.ui_navigation.Game import Game
 
-        SendKey("Esc")
-        if not IsInScreen(Game.PaimonMenu.RETURN_ICON, 1000):
+        if not SendKeyUntil("Esc", Game.PaimonMenu.RETURN_ICON, 3000, 2):
             try:
                 BackToScreen(Game.UI.IN_GAME, 10, 500, 300)
             except ScreenNavError as navErr:

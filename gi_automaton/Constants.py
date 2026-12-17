@@ -5,7 +5,7 @@
 class App:
     name = "Genshin-Automaton"
     gameExecutable = "GenshinImpact.exe"
-    minCommons = "2.79.6"
+    minCommons = "2.79.7"
     # GitHub repo whose releases carry the exe (updates.AppUpdater)
     releaseRepo = "AutomatonWorks/GI-Automaton"
     ZOOM_AMOUNT = 70

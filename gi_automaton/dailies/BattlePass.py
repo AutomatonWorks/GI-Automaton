@@ -1,6 +1,6 @@
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.LibCommon import SendKey
+from automaton_commons.LibCommon import SendKey, SendKeyUntil
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen
 from automaton_commons.types.PixelDef import PixelDef
@@ -55,9 +55,7 @@ class BattlePass:
             GlobalReport.Add(Report.BATTLEPASS + Report.NOTHING)
             return
 
-        SendKey(Key.BattlePass)
-        # Wait for the battlepass menu to open
-        opened = Back.WaitForBackNormalButton(1501)
+        opened = SendKeyUntil(Key.BattlePass, Back.NORMAL)
         if opened:
             # The menu ignores keys while it slides in
             Sleep(300)

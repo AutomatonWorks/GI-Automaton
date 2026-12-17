@@ -1,6 +1,6 @@
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.LibCommon import Click, SendKey
+from automaton_commons.LibCommon import Click, SendKey, SendKeyUntil
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.screen.ScreenNav import IsInScreen
 from automaton_commons.types.PixelDef import PixelDef
@@ -132,8 +132,4 @@ class FishingSpot:
 
     @classmethod
     def _JumpForPrompt(cls):
-        for _ in range(cls.JUMP_ATTEMPTS):
-            SendKey(Key.Jump)
-            if cls.PROMPT.Wait(cls.SCREEN_TIMEOUT_MS, cls.VARIATION, LoggerModule.LOG_WAIT):
-                return True
-        return False
+        return SendKeyUntil(Key.Jump, cls.PROMPT, cls.SCREEN_TIMEOUT_MS, cls.JUMP_ATTEMPTS, cls.VARIATION)

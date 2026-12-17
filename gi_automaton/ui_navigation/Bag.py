@@ -1,6 +1,6 @@
 from automaton_commons.LibCommon import Click, GridCell
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import UI_TIMEOUT_MS, OpenByKey, ScreenNavError, WaitSettled
+from automaton_commons.screen.ScreenNav import UI_TIMEOUT_MS, OpenByKey, WaitSettled
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.Logger import Logger, LogLevel
 from gi_automaton.screen.Offset import Offset
@@ -46,14 +46,7 @@ class Bag:
         Logger.Log("+=+=+ OpenGadgetMenu +=+=+", LogLevel.DEBUG)
 
         # Right after a load (leaving Miliastra) the HUD is up before the game takes keys, so the press can be lost
-        for attempt in range(1, cls.BAG_KEY_TRIES + 1):
-            try:
-                OpenByKey(Key.Bag, cls.BAG_ICON, Game.UI.IN_GAME, cls.BAG_OPEN_MS, 250, 250)
-                break
-            except ScreenNavError:
-                if attempt == cls.BAG_KEY_TRIES:
-                    raise
-                Logger.Log("The Bag didn't open, pressing its key again.", LogLevel.DEBUG)
+        OpenByKey(Key.Bag, cls.BAG_ICON, Game.UI.IN_GAME, cls.BAG_OPEN_MS, 250, 250, attempts=cls.BAG_KEY_TRIES)
         # The tab row draws a moment after the Bag opens: read which tab is selected only once it is there
         if not WaitSettled(cls.SELECTED_TAB, UI_TIMEOUT_MS):
             Logger.Log("No selected tab showed in the Bag.", LogLevel.DEBUG)

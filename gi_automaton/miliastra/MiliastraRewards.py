@@ -1,7 +1,7 @@
 from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.LibCommon import Click, SendKey
+from automaton_commons.LibCommon import Click, SendKey, SendKeyUntil
 from automaton_commons.screen.LibScreen import GetGameClientSize
 from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen
 from automaton_commons.utils import Logger as LoggerModule
@@ -36,9 +36,8 @@ class MiliastraRewards(Miliastra):
             if not cls.PS_ICON.Wait(201, 0, LoggerModule.LOG_WAIT):
                 Logger.Log("No red mark on the Popular Wonderlands icon, nothing to claim", LogLevel.DEBUG)
                 return
-            Sleep(500)
-            SendKey(Key.MWPopular)
-        if IsInScreen(Miliastra.PopularMW.STAR, 20000):
+            SendKeyUntil(Key.MWPopular, Miliastra.PopularMW.STAR)
+        if IsInScreen(Miliastra.PopularMW.STAR, 200):
             if not cls.PopularMW.OUTFIT_TAB_ALERT.Wait(300, 0, LoggerModule.LOG_WAIT):
                 Logger.Log("No outfit alert on the tab bar, nothing to claim", LogLevel.DEBUG)
                 BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)

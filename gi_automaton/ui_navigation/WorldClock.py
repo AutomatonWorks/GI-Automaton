@@ -1,6 +1,6 @@
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.LibCommon import Click, SendKey
+from automaton_commons.LibCommon import Click, SendKeyUntil
 from automaton_commons.screen.LibScreen import AspectRatio, GetGameClientSize, Position, Resolution
 from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen, ScreenNavError
 from automaton_commons.types.PixelDef import PixelDef
@@ -140,8 +140,7 @@ class WorldClock:
         if not IsInScreen(Game.UI.IN_GAME, 20000):
             Logger.Log("WorldClock: not in the open world.", LogLevel.ERROR)
             return False
-        SendKey("Esc")
-        if not Game.PaimonMenu.RETURN_ICON.Wait(cls.SCREEN_TIMEOUT_MS, 0, LoggerModule.LOG_WAIT):
+        if not SendKeyUntil("Esc", Game.PaimonMenu.RETURN_ICON, cls.SCREEN_TIMEOUT_MS, 2):
             Logger.Log("WorldClock: the Paimon menu did not open.", LogLevel.ERROR)
             return False
         Click(cls.BUTTON)
