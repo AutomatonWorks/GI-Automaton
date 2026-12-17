@@ -17,11 +17,16 @@ class MiliastraFarm(Miliastra):
     PopularStage1 = PopularElementalShaft
     PopularStage2 = PopularFadingYears
 
+    # True when the stage started at least once (it then has a save row to reset).
     @classmethod
     def FarmPopularStage(cls, stage, attempts=1):
+        started = False
         for index in range(1, attempts + 1):
             StatusOverlay.Step(Locale.Get("miliastra.step_popular_run").format(index=index, attempts=attempts))
-            cls.QuickStartGame(stage.ID)
+            if not cls.QuickStartGame(stage.ID):
+                Logger.Log(f"Popular stage {stage.ID} did NOT start, skipping its actions", LogLevel.WARN)
+                continue
+            started = True
             if attempts > 1:
                 Logger.Log(f"Miliastra Popular stage Farm iteration {index}", LogLevel.INFO)
             # this.StartMWStage()
@@ -31,6 +36,7 @@ class MiliastraFarm(Miliastra):
             cls.ReturnToLobby()
         BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
         Sleep(1000)
+        return started
 
     # =======================================
     # Main Farm loops
@@ -53,10 +59,10 @@ class MiliastraFarm(Miliastra):
             Logger.Log("=== Starting Popular Stages:", LogLevel.INFO)
             Logger.Log("== Popular Stage 1:", LogLevel.INFO)
             StatusOverlay.Step(Locale.Get("miliastra.step_raiment_stage_1"))
-            cls.FarmPopularStage(cls.PopularStage1, REQUIRED_DAILY_ATTEMPTS)
+            stage1Started = cls.FarmPopularStage(cls.PopularStage1, REQUIRED_DAILY_ATTEMPTS)
             Logger.Log("== Popular Stage 2:", LogLevel.INFO)
             StatusOverlay.Step(Locale.Get("miliastra.step_raiment_stage_2"))
-            cls.FarmPopularStage(cls.PopularStage2)
+            stage2Started = cls.FarmPopularStage(cls.PopularStage2)
             Logger.Log("=== Finished Popular Stages", LogLevel.INFO)
 
             # --- Since each Raiment Collection have different requirements, we place any secondary actions here.
@@ -79,9 +85,10 @@ class MiliastraFarm(Miliastra):
             cls.WaitDismissingLevelUp(Miliastra.PAIMON_ICON, 20000)
             Sleep(1300)
             StatusOverlay.Step(Locale.Get("miliastra.step_raiment_wrapping"))
-            # One save per popular stage, plus the extra stage only when it really ran
-            popularStages = 2
-            cls.ResetLastAchievements((popularStages + 1) if extraStarted else popularStages)
+            # One save per stage that really ran
+            savesToReset = sum([stage1Started, stage2Started, extraStarted])
+            if savesToReset > 0:
+                cls.ResetLastAchievements(savesToReset)
             BackToScreen(Miliastra.PopularMW.STAR, 10, 500, 400, Miliastra.PAIMON_ICON, Key.MWPopular)
             # --- End of extra block ---
             Logger.Log("==== FarmRaimentCollection End", LogLevel.DEBUG)

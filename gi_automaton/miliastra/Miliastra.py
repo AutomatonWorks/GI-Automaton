@@ -2,7 +2,7 @@ import traceback
 
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.LibCommon import Click, ClickWhile, GridCell, SendKey
+from automaton_commons.LibCommon import Click, ClickWhile, GridCell, SendKey, SendKeyUntil
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.screen.ScreenNav import (
     LOAD_TIMEOUT_MS,
@@ -268,9 +268,8 @@ class Miliastra:
         if not IsInScreen(Miliastra.PAIMON_ICON, paimonWait):
             BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
             return False
-        SendKey(Key.MWPopular)
-        Sleep(200)
-        if not IsInScreen(Miliastra.PopularMW.STAR, 20000):
+        # Right after loading into the lobby the game drops keys
+        if not SendKeyUntil(Key.MWPopular, Miliastra.PopularMW.STAR):
             BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
             return False
         Click(cls.PopularMW.SEARCH_BTN)
@@ -400,14 +399,7 @@ class Miliastra:
             Logger.Log("Lobby NOT detected, achievements not reset", LogLevel.DEBUG)
             return
         Sleep(2000)
-        popularOpen = False
-        for _ in range(3):
-            SendKey(Key.MWPopular)
-            popularOpen = IsInScreen(Miliastra.PopularMW.STAR, 3000)
-            if popularOpen:
-                break
-
-        if not popularOpen:
+        if not SendKeyUntil(Key.MWPopular, Miliastra.PopularMW.STAR):
             Logger.Log("Popular MW screen NOT detected, achievements not reset", LogLevel.DEBUG)
             return
         Click(cls.PopularMW.COLLECTION, 300)
