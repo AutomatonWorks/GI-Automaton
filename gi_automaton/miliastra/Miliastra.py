@@ -121,9 +121,15 @@ class Miliastra:
         })
 
         class Reset:
+            # Total checkbox of the first row; y 390 was the Total column header, which re-sorts the table
             SAVE_DATA = PixelDef("", Position.C, AspectRatio.U, "Reset.SAVE_DATA", {
-                Resolution.FHD: [1930, 300, Offset.NONE],
-                Resolution.QHD: [2590, 390, Offset.NONE],
+                Resolution.FHD: [1930, 367, Offset.NONE],
+                Resolution.QHD: [2590, 489, Offset.NONE],
+            })
+            # Blue fill of that checkbox once ticked
+            SAVE_DATA_TICKED = PixelDef("0x4E81FE", Position.C, AspectRatio.U, "Reset.SAVE_DATA_TICKED", {
+                Resolution.FHD: [1912, 350, 1948, 384, Offset.NONE],
+                Resolution.QHD: [2566, 466, 2614, 512, Offset.NONE],
             })
             DELETE_DATA = PixelDef("", Position.C, AspectRatio.U, "Reset.DELETE_DATA", {
                 Resolution.FHD: [2070, 1020, Offset.NONE],
@@ -411,13 +417,25 @@ class Miliastra:
         Click(cls.Collection.MANAGE, 300)
         Sleep(300)
         SendKey(Key.MWInteract)
-        pos = cls.Collection.Reset.SAVE_DATA.GetCoords()
         for index in range(1, amount + 1):
-            Click(GridCell(pos, 1, index, 0, Offset.ACHIEVEMENT_ROW.Get()), 300)
-            Sleep(200)
+            if not cls.TickSaveDataRow(index):
+                Logger.Log(f"Save data row {index} did NOT get ticked, nothing deleted", LogLevel.WARN)
+                return
         Click(cls.Collection.Reset.DELETE_DATA, 300)
         Click(cls.Collection.Reset.CONFIRM_DELETE, 300)
         Click(cls.Collection.Reset.CONFIRM_DELETE, 300)
+
+    # Ticks the Total checkbox of a row, one retry. True once it shows ticked.
+    @classmethod
+    def TickSaveDataRow(cls, index):
+        rowStep = Offset.ACHIEVEMENT_ROW.Get()
+        checkbox = GridCell(cls.Collection.Reset.SAVE_DATA.GetCoords(), 1, index, 0, rowStep)
+        ticked = GridCell(cls.Collection.Reset.SAVE_DATA_TICKED.Get(), 1, index, 0, rowStep)
+        for _ in range(2):
+            Click(checkbox, 300)
+            if ticked.Wait(1000, 30, LoggerModule.LOG_WAIT):
+                return True
+        return False
 
     @classmethod
     def WeeklyExpLimitReached(cls, delay=20000):

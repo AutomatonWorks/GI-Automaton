@@ -63,6 +63,7 @@ class MiliastraFarm(Miliastra):
             # --- This block will usually change each cycle
             # --- Switch the boolean to disable this block when the cycle doesn't need it
             EXTRA_ACTIONS = True
+            extraStarted = False
             if EXTRA_ACTIONS and Lock.IsUnlocked(Lock.MILIASTRA_EXTRA):
                 Logger.Log("=== Starting EXTRA Stages:", LogLevel.INFO)
                 StatusOverlay.Step(Locale.Get("miliastra.step_raiment_extra"))
@@ -78,7 +79,9 @@ class MiliastraFarm(Miliastra):
             cls.WaitDismissingLevelUp(Miliastra.PAIMON_ICON, 20000)
             Sleep(1300)
             StatusOverlay.Step(Locale.Get("miliastra.step_raiment_wrapping"))
-            cls.ResetLastAchievements(3)
+            # One save per popular stage, plus the extra stage only when it really ran
+            popularStages = 2
+            cls.ResetLastAchievements((popularStages + 1) if extraStarted else popularStages)
             BackToScreen(Miliastra.PopularMW.STAR, 10, 500, 400, Miliastra.PAIMON_ICON, Key.MWPopular)
             # --- End of extra block ---
             Logger.Log("==== FarmRaimentCollection End", LogLevel.DEBUG)
