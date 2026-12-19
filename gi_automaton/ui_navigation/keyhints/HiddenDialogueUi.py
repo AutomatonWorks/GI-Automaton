@@ -1,6 +1,7 @@
+from automaton_commons.screen.GameInput import MouseClick, MouseMove
 from automaton_commons.screen.LibScreen import GetGameCenter
 from gi_automaton.ui_navigation.keyhints.DialogueKey import DialogueKey
-from yorha import MouseClick, MouseGetPos, MouseMove
+from yorha import MouseGetPos
 
 
 # After H hides the dialogue UI only a left click brings it back, so H, Esc and right click click the screen center.

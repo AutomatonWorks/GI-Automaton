@@ -3,6 +3,7 @@ import traceback
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, ClickWhile, GridCell, SendKey, SendKeyUntil
+from automaton_commons.screen.GameInput import SendText
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.screen.ScreenNav import (
     LOAD_TIMEOUT_MS,
@@ -27,7 +28,7 @@ from gi_automaton.ui_navigation.Navigation import Confirm
 from gi_automaton.utils.Key import Key
 from gi_automaton.utils.Lock import Lock
 from gi_automaton.utils.Report import GlobalReport
-from yorha import SendText, Sleep, TickCount
+from yorha import Sleep, TickCount
 
 
 class Miliastra:

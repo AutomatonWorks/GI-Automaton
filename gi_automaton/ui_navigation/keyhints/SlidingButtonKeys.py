@@ -1,7 +1,7 @@
 import numpy as np
 
+from automaton_commons.screen.GameInput import MouseClick
 from automaton_commons.screen.ScreenSnapshot import ScreenSnapshot
-from yorha import MouseClick
 
 
 class _Point:

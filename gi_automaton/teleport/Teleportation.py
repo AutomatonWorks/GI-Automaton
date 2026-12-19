@@ -1,6 +1,7 @@
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, SendKey, ZoomIn, ZoomOut
+from automaton_commons.screen.GameInput import Send
 from automaton_commons.screen.LibScreen import GetGameCenter
 from automaton_commons.screen.ScreenNav import (
     LOAD_TIMEOUT_MS,
@@ -21,7 +22,7 @@ from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.ui_navigation.MapNavigation import MapNavigation
 from gi_automaton.utils.Key import Key
 from gi_automaton.utils.Report import GlobalReport
-from yorha import Send, Sleep
+from yorha import Sleep
 
 # Lobby keys; each one is also the tail of its "navigation.label.*" string
 LOBBY_TEYVAT = "teyvat"

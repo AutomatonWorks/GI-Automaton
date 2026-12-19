@@ -3,6 +3,7 @@ import math
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.screen.AllMarkers import AllMarkers
 from automaton_commons.screen.ButtonKeys import ButtonKeys
+from automaton_commons.screen.GameInput import MouseClick, MouseMove
 from automaton_commons.screen.LibOCR import LibOCR
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.screen.OcrMarker import OcrMarker
@@ -14,7 +15,7 @@ from automaton_commons.utils.Logger import LogLevel
 from automaton_commons.utils.QoLKey import QoLKey
 from gi_automaton.screen.Offset import Offset
 from gi_automaton.ui_navigation.keyhints.KeyCaps import KeyCaps
-from yorha import MouseClick, MouseGetPos, MouseMove
+from yorha import MouseGetPos
 
 
 class EventsScreen(ButtonKeys):

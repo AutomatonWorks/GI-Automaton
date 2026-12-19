@@ -1,6 +1,7 @@
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, SendKey
+from automaton_commons.screen.GameInput import MouseMove
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.types.PixelGroup import AllOf
@@ -8,7 +9,7 @@ from automaton_commons.utils import Logger as LoggerModule
 from automaton_commons.utils.Logger import Logger, LogLevel
 from gi_automaton.screen.Offset import Offset
 from gi_automaton.ui_navigation.keyhints.TwoOptionDialog import TwoOptionDialog
-from yorha import MouseMove, TickCount
+from yorha import TickCount
 
 # Bait rotation while fishing: right click opens Select Bait, which lists only the baits this pond takes, as tiles
 # centred on the screen. The bait in use has a soft grey glow around its tile; clicking it again opens its item

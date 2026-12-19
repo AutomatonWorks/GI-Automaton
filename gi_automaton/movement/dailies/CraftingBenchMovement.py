@@ -1,10 +1,11 @@
 from automaton_commons.LibCommon import SendKey
+from automaton_commons.screen.GameInput import Send
 from automaton_commons.utils.Logger import Logger, LogLevel
 from gi_automaton.movement.Legs import Legs
 from gi_automaton.movement.WorldMovement import WorldMovement
 from gi_automaton.teleport.Anchor import Anchor
 from gi_automaton.utils.Key import Key
-from yorha import Send, Sleep
+from yorha import Sleep
 
 
 class CraftingBenchMovement:

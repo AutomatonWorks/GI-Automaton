@@ -1,6 +1,7 @@
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import SendKey
+from automaton_commons.screen.GameInput import MouseClick, Send, SendInput
 from automaton_commons.screen.ScreenNav import IsInScreen
 from automaton_commons.utils import BasicAutoCore as BasicAutoCoreHost
 from automaton_commons.utils import FileHelper
@@ -10,17 +11,7 @@ from automaton_commons.utils.Logger import Logger, LogLevel
 from automaton_commons.utils.SettingsCache import SettingsCache
 from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.utils.Key import Key
-from yorha import (
-    GetKeyState,
-    KeyWait,
-    MouseClick,
-    Send,
-    SendInput,
-    SetKeyDelay,
-    Sleep,
-    ThisHotkey,
-    TimeSinceThisHotkey,
-)
+from yorha import GetKeyState, KeyWait, SetKeyDelay, Sleep, ThisHotkey, TimeSinceThisHotkey
 from yorha.Hotkeys import Dispatch
 
 
