@@ -270,6 +270,7 @@ class Lang_en:
         "gui.keybinds.account_7": "Account 7",
         "gui.keybinds.account_8": "Account 8",
         "gui.keybinds.account_9": "Account 9",
+        "gui.keybinds.account_selector": "Account switcher",
         "fishing.exhausted.title": "Fishing",
         "fishing.exhausted.message": "No more fish in this pond for today.",
 

@@ -125,6 +125,7 @@ CONF = IniFile(
             Key("Account7HK", "~NumpadHome"),
             Key("Account8HK", "~NumpadUp"),
             Key("Account9HK", "~NumpadPgUp"),
+            Key("AccountSelectorHK", "+Home"),
             r"""
                 ### Combo macros ###
                 DoDailies = "Kath, Battle Pass, Mail"
