@@ -151,8 +151,7 @@ class LoginManager(LoginCore):
     def AdvanceLogin(cls):
         Click([ScreenWidth() // 2, (ScreenHeight() // 2) + 300])
 
-    # The captcha can show up right after the credentials, before the terms.
+    # The captcha takes a moment to show up after the credentials.
     @classmethod
     def AfterSwitchLogin(cls):
         Sleep(2000)
-        cls.IsLoginPuzzle()
