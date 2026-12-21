@@ -1,9 +1,9 @@
 from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.LibCommon import Click, SendKey, SendKeyUntil
+from automaton_commons.LibCommon import Click, ClickUntil, SendKey, SendKeyUntil
 from automaton_commons.screen.LibScreen import GetGameClientSize
-from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen
+from automaton_commons.screen.ScreenNav import UI_TIMEOUT_MS, BackToScreen, IsInScreen, WaitGone, WaitSettled
 from automaton_commons.utils import Logger as LoggerModule
 from automaton_commons.utils.HumanWait import HumanWait
 from automaton_commons.utils.Logger import Logger, LogLevel
@@ -13,6 +13,15 @@ from gi_automaton.ui_navigation.Navigation import Back, Cancel
 from gi_automaton.utils.Key import Key
 from gi_automaton.utils.Lock import Lock
 from yorha import Sleep
+
+# Each press of a tab key gets this long to land on its tab
+TAB_SWITCH_MS = 500
+# How long the daily point is clicked before giving up on it (the popup eats every other click)
+DAILY_CLAIM_MS = 4500
+# How long a claim gets to cover the screen with its reward popup
+REWARD_POPUP_MS = 1500
+# 1 BP reward screen + 5 blue gem reward screens in a row, with margin
+MAX_MISSION_CLAIMS = 10
 
 
 class MiliastraRewards(Miliastra):
@@ -43,13 +52,9 @@ class MiliastraRewards(Miliastra):
                 BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
                 return
             maxTabPresses = 4
-            tabFound = cls.PopularMW.OUTFIT_TAB_ACTIVE.Wait(150, 0, LoggerModule.LOG_WAIT)
-            for _ in range(maxTabPresses):
-                if tabFound:
-                    break
-                SendKey("e")
-                Sleep(200)
-                tabFound = cls.PopularMW.OUTFIT_TAB_ACTIVE.Wait(150, 0, LoggerModule.LOG_WAIT)
+            # Each press moves one tab to the right, so a press that lands on another tab is followed by the next
+            tabFound = (cls.PopularMW.OUTFIT_TAB_ACTIVE.Wait(150, 0, LoggerModule.LOG_WAIT)
+                        or SendKeyUntil("e", cls.PopularMW.OUTFIT_TAB_ACTIVE, TAB_SWITCH_MS, maxTabPresses))
             if not tabFound:
                 Logger.Log(f"Outfit tab NOT reached after {maxTabPresses} presses, aborting", LogLevel.DEBUG)
                 BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
@@ -69,12 +74,9 @@ class MiliastraRewards(Miliastra):
             Logger.Log("Daily outfit point was already claimed", LogLevel.DEBUG)
             return True
         # Clicking again also closes the rewards popup that can hide the check mark
-        maxClicks = 4
-        for _ in range(maxClicks):
-            Click(cls.PopularMW.CLAIM_DAILY, 450)
-            if cls.PopularMW.DAILY_CLAIMED.Wait(1000, 24, LoggerModule.LOG_WAIT):
-                return True
-        Logger.Log(f"Daily outfit point NOT claimed after {maxClicks} clicks", LogLevel.DEBUG)
+        if ClickUntil(cls.PopularMW.CLAIM_DAILY, cls.PopularMW.DAILY_CLAIMED, 1000, 24, DAILY_CLAIM_MS, raiseOnTimeout=False):
+            return True
+        Logger.Log(f"Daily outfit point NOT claimed after {DAILY_CLAIM_MS} ms", LogLevel.DEBUG)
         return False
 
     # Each piece has its own red badge, so the badge is searched again after every claim.
@@ -94,11 +96,9 @@ class MiliastraRewards(Miliastra):
             if hintClaim:
                 Logger.Log("Set hint shown, confirming the claim", LogLevel.DEBUG)
                 Click(hintClaim, 300)
-            Sleep(1000)
-            # Rewards popup over the screen, any click closes it
-            if not IsInScreen(Miliastra.PopularMW.STAR, 1000):
-                Click(outfitIcon, 300)
-                IsInScreen(Miliastra.PopularMW.STAR, 3000)
+            # Rewards popup hides the Popular screen, any click closes it
+            if WaitGone(Miliastra.PopularMW.STAR, REWARD_POPUP_MS):
+                ClickUntil(outfitIcon, Miliastra.PopularMW.STAR, 1500, 0, UI_TIMEOUT_MS, raiseOnTimeout=False)
 
     @classmethod
     def ClaimBattlePassFromPopular(cls):
@@ -121,10 +121,17 @@ class MiliastraRewards(Miliastra):
 
         if IsInScreen(Miliastra.PAIMON_ICON, 201) and cls.BP_ICON.Wait(201, 0, LoggerModule.LOG_WAIT):
             Logger.Log("== BP was detected", LogLevel.DEBUG)
-            SendKey(Key.MWPass)
+            SendKeyUntil(Key.MWPass, Back.MILIASTRA, UI_TIMEOUT_MS, 2)
             cls.ClaimBattlePassScreen()
         else:
             Logger.Log("== BP was not detected", LogLevel.DEBUG)
+
+    # A claim can cover the BP screen with a reward screen (or a BP level up). Esc cancels its animation.
+    @classmethod
+    def DismissRewardScreen(cls):
+        if WaitGone(Back.MILIASTRA, REWARD_POPUP_MS):
+            SendKey("esc")
+        WaitSettled(Back.MILIASTRA, UI_TIMEOUT_MS)
 
     @classmethod
     def ClaimBattlePassScreen(cls):
@@ -139,15 +146,15 @@ class MiliastraRewards(Miliastra):
                 SendKey("e")
             # Currently possible to have 1 BP reward screen + 5 Blue gem reward screen in a row
             missions_claimable = mission_tab
-            while missions_claimable:
+            claims = 0
+            while missions_claimable and (claims < MAX_MISSION_CLAIMS):
+                claims += 1
                 Logger.Log("Claiming BP (XP or Blue Gems).", LogLevel.DEBUG)
                 Click(cls.BP.CLAIM, 670)
-                Sleep(250)  # delay for allowing reward screen to appear
-                # If a reward screen appears
-                if not Back.MILIASTRA.Wait(1001, 0, LoggerModule.LOG_WAIT):
-                    SendKey("esc")  # Cancel animation of reward screen
-                Back.MILIASTRA.Wait(2001, 0, LoggerModule.LOG_WAIT)  # BP Level Up Screen
+                cls.DismissRewardScreen()
                 missions_claimable = cls.BP.MISSION.Wait(102, 0, LoggerModule.LOG_WAIT)
+            if missions_claimable:
+                Logger.Log(f"BP missions still claimable after {MAX_MISSION_CLAIMS} claims, moving on", LogLevel.WARN)
 
             # BP Reward (like an outfit!) to be claimed
             cronicles_tab = cls.BP.REWARDS.Wait(101, 0, LoggerModule.LOG_WAIT)
@@ -170,10 +177,7 @@ class MiliastraRewards(Miliastra):
                 GuiBridge.Alert(Locale.Get("miliastra.alert_claim_reward"), Locale.Get("alert.miliastra_title"))
                 if HumanWait.ForPopup(Cancel.MW_2_OPTIONS, Locale.Get("miliastra.human_choose_reward")):
                     return
-            # Reward screen covering the BP screen
-            if not Back.MILIASTRA.Wait(1001, 0, LoggerModule.LOG_WAIT):
-                SendKey("esc")
-            Back.MILIASTRA.Wait(2001, 0, LoggerModule.LOG_WAIT)
+            cls.DismissRewardScreen()
             if not cls.BP.REWARDS.Wait(301, 0, LoggerModule.LOG_WAIT):
                 return
             Logger.Log(f"Chronicles tab still has rewards, claiming again ({index}/{maxClaims})", LogLevel.DEBUG)

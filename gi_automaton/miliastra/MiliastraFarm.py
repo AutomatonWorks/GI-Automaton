@@ -1,6 +1,6 @@
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen
+from automaton_commons.screen.ScreenNav import LOAD_TIMEOUT_MS, UI_TIMEOUT_MS, BackToScreen, IsInScreen, WaitSettled
 from automaton_commons.utils.Logger import Logger, LogLevel
 from gi_automaton.miliastra.Miliastra import Miliastra
 from gi_automaton.miliastra.PopularElementalShaft import PopularElementalShaft
@@ -9,7 +9,10 @@ from gi_automaton.miliastra.XPFarmAuto import XPFarmAuto
 from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.utils.Key import Key
 from gi_automaton.utils.Lock import Lock
-from yorha import Checkpoint, Sleep
+from yorha import Checkpoint
+
+# Consecutive runs that never reach the lobby door before the exp loop gives up
+MAX_FAILED_STARTS = 3
 
 
 class MiliastraFarm(Miliastra):
@@ -17,16 +20,16 @@ class MiliastraFarm(Miliastra):
     PopularStage1 = PopularElementalShaft
     PopularStage2 = PopularFadingYears
 
-    # True when the stage started at least once (it then has a save row to reset).
+    # How many runs started (each leaves a save row to reset).
     @classmethod
     def FarmPopularStage(cls, stage, attempts=1):
-        started = False
+        startedRuns = 0
         for index in range(1, attempts + 1):
             StatusOverlay.Step(Locale.Get("miliastra.step_popular_run").format(index=index, attempts=attempts))
             if not cls.QuickStartGame(stage.ID):
                 Logger.Log(f"Popular stage {stage.ID} did NOT start, skipping its actions", LogLevel.WARN)
                 continue
-            started = True
+            startedRuns += 1
             if attempts > 1:
                 Logger.Log(f"Miliastra Popular stage Farm iteration {index}", LogLevel.INFO)
             # this.StartMWStage()
@@ -34,9 +37,11 @@ class MiliastraFarm(Miliastra):
             StatusOverlay.Step(Locale.Get("miliastra.step_popular_run_playing").format(index=index, attempts=attempts))
             stage.DoActions()
             cls.ReturnToLobby()
+            # The next run needs the lobby loaded, or its first check fails and the run is skipped
+            cls.WaitDismissingLevelUp(Miliastra.PAIMON_ICON, LOAD_TIMEOUT_MS)
         BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
-        Sleep(1000)
-        return started
+        WaitSettled(Miliastra.PAIMON_ICON, UI_TIMEOUT_MS)
+        return startedRuns
 
     # =======================================
     # Main Farm loops
@@ -59,10 +64,10 @@ class MiliastraFarm(Miliastra):
             Logger.Log("=== Starting Popular Stages:", LogLevel.INFO)
             Logger.Log("== Popular Stage 1:", LogLevel.INFO)
             StatusOverlay.Step(Locale.Get("miliastra.step_raiment_stage_1"))
-            stage1Started = cls.FarmPopularStage(cls.PopularStage1, REQUIRED_DAILY_ATTEMPTS)
+            stage1Runs = cls.FarmPopularStage(cls.PopularStage1, REQUIRED_DAILY_ATTEMPTS)
             Logger.Log("== Popular Stage 2:", LogLevel.INFO)
             StatusOverlay.Step(Locale.Get("miliastra.step_raiment_stage_2"))
-            stage2Started = cls.FarmPopularStage(cls.PopularStage2)
+            stage2Runs = cls.FarmPopularStage(cls.PopularStage2)
             Logger.Log("=== Finished Popular Stages", LogLevel.INFO)
 
             # --- Since each Raiment Collection have different requirements, we place any secondary actions here.
@@ -83,10 +88,10 @@ class MiliastraFarm(Miliastra):
                     Logger.Log("EXTRA stage did not start, leaving its lock free", LogLevel.INFO)
                 Logger.Log("=== Finished EXTRA Stages", LogLevel.INFO)
             cls.WaitDismissingLevelUp(Miliastra.PAIMON_ICON, 20000)
-            Sleep(1300)
+            WaitSettled(Miliastra.PAIMON_ICON, UI_TIMEOUT_MS)
             StatusOverlay.Step(Locale.Get("miliastra.step_raiment_wrapping"))
-            # One save per stage that really ran
-            savesToReset = sum([stage1Started, stage2Started, extraStarted])
+            # One save per run that really started
+            savesToReset = stage1Runs + stage2Runs + int(extraStarted)
             if savesToReset > 0:
                 cls.ResetLastAchievements(savesToReset)
             BackToScreen(Miliastra.PopularMW.STAR, 10, 500, 400, Miliastra.PAIMON_ICON, Key.MWPopular)
@@ -113,25 +118,33 @@ class MiliastraFarm(Miliastra):
                 Logger.Log("Closing room before starting", LogLevel.DEBUG)
                 cls.QuitRoom()
             cls.CreateRoom(XPFarmAuto.ID)
-            cls.StartMWStage()
+            stageStarted = cls.StartMWStage()
             index = 0
-            while True:
+            failedStarts = 0
+            while failedStarts < MAX_FAILED_STARTS:
                 Checkpoint()
-                index += 1
-                StatusOverlay.Step(Locale.Get("miliastra.step_farming_run").format(index=index))
-                Logger.Log(f"Miliastra Auto Farm iteration {index}", LogLevel.INFO)
-                # Stage actions
-                XPFarmAuto.DoActions()
-                counter += 1
-                cls.ReturnToLobby()
-                cls.ResetLastAchievements(1)
-                BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
+                if stageStarted:
+                    failedStarts = 0
+                    index += 1
+                    StatusOverlay.Step(Locale.Get("miliastra.step_farming_run").format(index=index))
+                    Logger.Log(f"Miliastra Auto Farm iteration {index}", LogLevel.INFO)
+                    # Stage actions
+                    XPFarmAuto.DoActions()
+                    counter += 1
+                    cls.ReturnToLobby()
+                    cls.ResetLastAchievements(1)
+                    BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
 
-                if cls.WeeklyExpLimitReached():
-                    return counter
+                    if cls.WeeklyExpLimitReached():
+                        return counter
+                else:
+                    failedStarts += 1
+                    Logger.Log(f"Stage did not start ({failedStarts}/{MAX_FAILED_STARTS})", LogLevel.WARN)
+                    BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
 
                 cls.OpenRoom()
-                cls.StartMWStage()
+                stageStarted = cls.StartMWStage()
+            Logger.Log("Stage kept failing to start, stopping the exp loop", LogLevel.WARN)
 
         Logger.Log("==== FarmExperience End", LogLevel.DEBUG)
         return counter

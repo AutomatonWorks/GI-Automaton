@@ -1,6 +1,6 @@
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.LibCommon import Click, SendKey, ZoomIn, ZoomOut
+from automaton_commons.LibCommon import Click, ClickUntil, SendKey, ZoomIn, ZoomOut
 from automaton_commons.screen.GameInput import Send
 from automaton_commons.screen.LibScreen import GetGameCenter
 from automaton_commons.screen.ScreenNav import (
@@ -41,6 +41,8 @@ DEPLOY_CHECK_MS = 1000
 MOVE_BACK_MORE_MS = 1000
 # How long a freshly opened map gets to show Teyvat's Abyss and Theater pills
 TEYVAT_MAP_CHECK_MS = 500
+# How long a click on a map spot waits for its teleport panel before clicking again
+PANEL_RETRY_MS = 2000
 
 
 class Teleportation:
@@ -198,9 +200,12 @@ class Teleportation:
         MapNavigation.OpenMapMenu()
         MapNavigation.ClickOnMapMenuOption(selectedNation)
         ZoomIn(App.ZOOM_MAX_AMOUNT)
-        Click(MapNavigation.KATH_WAYPOINTS.get(selectedNation, GetGameCenter()))
-        if selectedNation not in MapNavigation.KATH_SINGLE_OPTION:
-            Click(MapNavigation.Teleport.FIRST_OPTION)
+        waypoint = MapNavigation.KATH_WAYPOINTS.get(selectedNation, GetGameCenter())
+        if selectedNation in MapNavigation.KATH_SINGLE_OPTION:
+            Teleportation._ClickUntilPanel(waypoint)
+        else:
+            Click(waypoint)
+            Teleportation._ClickUntilPanel(MapNavigation.Teleport.FIRST_OPTION)
         if not MapNavigation.TpPossible():
             Logger.Log("Teleport not possible in this Nation.", LogLevel.DEBUG)
             return False
@@ -221,6 +226,11 @@ class Teleportation:
         MapNavigation.ClickOnMapMenuOption(Nation.MONDSTADT)
         WaitSettled(MapNavigation.MAP_ICON, UI_TIMEOUT_MS)
 
+    # Clicks a map spot until its teleport panel shows
+    @staticmethod
+    def _ClickUntilPanel(target) -> bool:
+        return ClickUntil(target, MapNavigation.Teleport.CONFIRM, PANEL_RETRY_MS, timeout=UI_TIMEOUT_MS, raiseOnTimeout=False)
+
     # The selected point's panel teleports on the Interact key, no need to move to its button
     @staticmethod
     def _TeleportFromPanel():
@@ -231,7 +241,7 @@ class Teleportation:
     def ToSpiralAbyss():
         Logger.Log("+=+=+ Teleporting to Spiral Abyss +=+=+", LogLevel.DEBUG)
         Teleportation._OpenTeyvatMap()
-        if MapNavigation.ABYSS_PILL.Click(UI_TIMEOUT_MS, 0, 0):
+        if Teleportation._ClickUntilPanel(MapNavigation.ABYSS_PILL):
             Teleportation._TeleportFromPanel()
 
     @staticmethod
@@ -245,7 +255,7 @@ class Teleportation:
             WaitSettled(Game.UI.IN_GAME, LOAD_TIMEOUT_MS)
 
         Teleportation._OpenTeyvatMap()
-        if MapNavigation.THEATER_PILL.Click(UI_TIMEOUT_MS, 0, 0):
+        if Teleportation._ClickUntilPanel(MapNavigation.THEATER_PILL):
             Teleportation._TeleportFromPanel()
 
     # Stygian_1 is a spot on the map seen from Mondstadt, so the map menu is always needed to centre it there
@@ -257,5 +267,5 @@ class Teleportation:
         MapNavigation.ClickOnMapMenuOption(Nation.MONDSTADT)
         WaitSettled(MapNavigation.MAP_ICON, UI_TIMEOUT_MS)
         ZoomOut(App.ZOOM_MAX_AMOUNT)
-        Click(MapNavigation.Teleport.Stygian_1)
+        Teleportation._ClickUntilPanel(MapNavigation.Teleport.Stygian_1)
         Teleportation._TeleportFromPanel()

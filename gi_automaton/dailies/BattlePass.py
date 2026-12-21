@@ -2,7 +2,7 @@ from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import SendKey, SendKeyUntil
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen
+from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen, WaitGone
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils import Logger as LoggerModule
 from automaton_commons.utils.Logger import Logger, LogLevel
@@ -42,6 +42,8 @@ class BattlePass:
     NO_LEVEL_UP_MS = 400
     LEVEL_UP_SETTLE_MS = 80
     LEVEL_UP_MAX_MS = 5000
+    # How long the Gnostic Hymn red dot gets to clear after Claim All
+    CLAIM_CLEAR_MS = 2000
 
     @classmethod
     def ClaimBattlePass(cls):
@@ -153,4 +155,4 @@ class BattlePass:
         Logger.Log("BP: Claiming all level rewards", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("battlepass.step_rewards"))
         SendKey("f")
-        Sleep(300)
+        WaitGone(cls.GNOSTIC_EX, cls.CLAIM_CLEAR_MS)

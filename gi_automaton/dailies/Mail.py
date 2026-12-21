@@ -1,8 +1,8 @@
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.LibCommon import Click, SendKey
+from automaton_commons.LibCommon import Click, ClickUntil, SendKeyUntil
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen
+from automaton_commons.screen.ScreenNav import UI_TIMEOUT_MS, BackToScreen, IsInScreen
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils import Logger as LoggerModule
 from automaton_commons.utils.Logger import Logger, LogLevel
@@ -10,6 +10,10 @@ from gi_automaton.screen.Offset import Offset
 from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.ui_navigation.Navigation import Back
 from gi_automaton.utils.Report import GlobalReport, Report
+
+# How long the mailbox gets to show "Claim all" after its entry is clicked, and how long each click waits for it
+MAILBOX_OPEN_MS = 6000
+MAILBOX_RETRY_MS = 1500
 
 
 class Mail:
@@ -28,10 +32,10 @@ class Mail:
 
         if IsInScreen(Game.UI.IN_GAME, 500) and Game.UI.PAIMON_ICON_EX.Wait(50, 0, LoggerModule.LOG_WAIT):
             # Open Paimon Menu
-            SendKey("esc")
+            if not SendKeyUntil("esc", Game.PaimonMenu.RETURN_ICON, UI_TIMEOUT_MS, 2):
+                return False
 
             if cls.MAIL_EX.Wait(700, 0, LoggerModule.LOG_WAIT):
-                Click(cls.MAIL_EX, 100)
                 return True
             else:
                 Back.Once()
@@ -44,8 +48,8 @@ class Mail:
             Logger.Log("+++ ClaimAllMail Start", LogLevel.DEBUG)
             StatusOverlay.Step(Locale.Get("mail.step_claiming"))
 
-            # Waits until the "Claim all" button is visible
-            if cls.CLAIM_ALL.Wait(6000, 0, LoggerModule.LOG_WAIT):
+            # Opens the mailbox and waits until the "Claim all" button is visible
+            if ClickUntil(cls.MAIL_EX, cls.CLAIM_ALL, MAILBOX_RETRY_MS, timeout=MAILBOX_OPEN_MS, raiseOnTimeout=False):
                 Click(cls.CLAIM_ALL, 300)
                 GlobalReport.Add(Report.MAIL + Report.DONE)
             StatusOverlay.Step(Locale.Get("step.back_to_game"))

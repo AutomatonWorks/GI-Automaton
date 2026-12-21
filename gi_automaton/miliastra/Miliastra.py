@@ -2,7 +2,7 @@ import traceback
 
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.LibCommon import Click, ClickWhile, GridCell, SendKey, SendKeyUntil
+from automaton_commons.LibCommon import Click, ClickUntil, ClickWhile, GridCell, SendKey, SendKeyUntil
 from automaton_commons.screen.GameInput import SendText
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.screen.ScreenNav import (
@@ -29,6 +29,16 @@ from gi_automaton.utils.Key import Key
 from gi_automaton.utils.Lock import Lock
 from gi_automaton.utils.Report import GlobalReport
 from yorha import Sleep, TickCount
+
+
+# How long a button gets to clear after a click before it is clicked again, and the cap on the whole retry
+BUTTON_CLEAR_MS = 3000
+BUTTON_RETRY_CAP_MS = 10000
+# The room panel gets this long to draw before it is clicked; it has no anchor to wait for
+ROOM_PANEL_SETTLE_MS = 800
+# The collection page: how long each click waits for it, and how long it has to load
+COLLECTION_RETRY_MS = 2000
+COLLECTION_OPEN_MS = 20000
 
 
 class Miliastra:
@@ -254,8 +264,8 @@ class Miliastra:
 
         if IsInScreen(Miliastra.PAIMON_ICON, 20000) and SendKeyUntil("esc", Game.PaimonMenu.RETURN_ICON, UI_TIMEOUT_MS, 2):
             Sleep(SETTLE_MS)
-            Click(Game.PaimonMenu.RETURN_TO_TEYVAT)
-            if WaitSettled(Confirm.OPTIONS_2, UI_TIMEOUT_MS):
+            if ClickUntil(Game.PaimonMenu.RETURN_TO_TEYVAT, Confirm.OPTIONS_2, 1500, 0, UI_TIMEOUT_MS, raiseOnTimeout=False):
+                Sleep(SETTLE_MS)
                 Click(Confirm.OPTIONS_2)
                 WaitGone(Miliastra.PAIMON_ICON, LOAD_TIMEOUT_MS)
                 WaitSettled(Game.UI.IN_GAME, LOAD_TIMEOUT_MS)
@@ -273,15 +283,24 @@ class Miliastra:
         if not SendKeyUntil(Key.MWPopular, Miliastra.PopularMW.STAR):
             BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
             return False
-        Click(cls.PopularMW.SEARCH_BTN)
-        if not cls.PopularMW.SEARCH.Wait(1000, 0, LoggerModule.LOG_WAIT):
+        if not ClickUntil(cls.PopularMW.SEARCH_BTN, cls.PopularMW.SEARCH, 1000, 0, UI_TIMEOUT_MS, raiseOnTimeout=False):
             return False
         Click(cls.PopularMW.SEARCH_BOX, 100)
         Sleep(200)
         SendText(str(GUID))
         SendKey("enter")
-        Click(cls.Collection.FIRST_STAGE, firstStageDelay)
-        return cls.Room.START_GAME.Wait(2000, 0, LoggerModule.LOG_WAIT)
+        # The search results have no anchor to wait for, so the first click keeps its delay
+        Sleep(firstStageDelay)
+        return ClickUntil(cls.Collection.FIRST_STAGE, cls.Room.START_GAME, 2000, 0, 6000, raiseOnTimeout=False)
+
+    # Clicks a button until it clears. One that never clears is logged, not raised, as the callers carry on.
+    @classmethod
+    def ClickWhileShown(cls, button, clickDelay=0):
+        try:
+            return ClickWhile(button, button, 1000, 0, BUTTON_RETRY_CAP_MS, clickDelay, 0, retryMs=BUTTON_CLEAR_MS)
+        except RuntimeError as err:
+            Logger.Log(str(err), LogLevel.WARN)
+            return False
 
     # True only when START_GAME was pressed.
     @classmethod
@@ -290,7 +309,7 @@ class Miliastra:
         StatusOverlay.Step(Locale.Get("miliastra.step_quick_start"))
         if not cls.OpenPopularStageByGuid(GUID, 1000, 400):
             return False
-        Click(cls.Room.START_GAME, 50)
+        cls.ClickWhileShown(cls.Room.START_GAME, 50)
         return True
 
     @classmethod
@@ -305,19 +324,19 @@ class Miliastra:
     def CreateRoomPreferredStage(cls):
         Logger.Log("+=+=+ Creating MW Room preferred stage +=+=+", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("miliastra.step_creating_room_preferred"))
-        if IsInScreen(Miliastra.PAIMON_ICON, 20000):
-            if SendKeyUntil(Key.MWPopular, Miliastra.PopularMW.STAR):
-                Click(cls.PopularMW.COLLECTION, 500)
-            else:
-                BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
-
-            if IsInScreen(Miliastra.Collection.MANAGE, 20000):
-                Click(cls.Collection.FIRST_STAGE, 500)
-                Click(cls.Room.CREATE_ROOM, 500)
-                Click(cls.Room.GROUP_1, 500)
-                SendKey(Key.MWInteract)
-            else:
-                BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
+        if not IsInScreen(Miliastra.PAIMON_ICON, 20000):
+            return
+        if not SendKeyUntil(Key.MWPopular, Miliastra.PopularMW.STAR):
+            BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
+            return
+        if ClickUntil(cls.PopularMW.COLLECTION, Miliastra.Collection.MANAGE, COLLECTION_RETRY_MS, 0, COLLECTION_OPEN_MS,
+                      raiseOnTimeout=False):
+            Click(cls.Collection.FIRST_STAGE, 500)
+            Click(cls.Room.CREATE_ROOM, 500)
+            Click(cls.Room.GROUP_1, 500)
+            SendKey(Key.MWInteract)
+        else:
+            BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
 
     @classmethod
     def OpenRoom(cls, delay=20000):
@@ -332,6 +351,7 @@ class Miliastra:
             Logger.Log("Room door NOT found", LogLevel.DEBUG)
             return False
 
+    # True when the interact key was pressed at the lobby door.
     @classmethod
     def StartMWStage(cls, delay=20000):
         Logger.Log("+=+=+ Starting stage +=+=+", LogLevel.DEBUG)
@@ -340,15 +360,17 @@ class Miliastra:
             Logger.Log("Lobby door found, pressing F", LogLevel.DEBUG)
             Sleep(300)
             SendKey(Key.MWInteract)
-        else:
-            Logger.Log("Lobby door NOT found, stage not started", LogLevel.DEBUG)
+            return True
+        Logger.Log("Lobby door NOT found, stage not started", LogLevel.DEBUG)
+        return False
 
     @classmethod
     def QuitRoom(cls):
         Logger.Log("+=+=+ Closing the room +=+=+", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("miliastra.step_closing_room"))
-        Click(cls.Room.QUIT_ROOM, 800)
-        Click(Confirm.OPTIONS_2, 800)
+        Sleep(ROOM_PANEL_SETTLE_MS)
+        if ClickUntil(cls.Room.QUIT_ROOM, Confirm.OPTIONS_2, 1500, 0, UI_TIMEOUT_MS, raiseOnTimeout=False):
+            Click(Confirm.OPTIONS_2, SETTLE_MS)
         IsInScreen(Miliastra.PAIMON_ICON, 2000)
 
     @classmethod
@@ -374,7 +396,7 @@ class Miliastra:
         StatusOverlay.Step(Locale.Get("miliastra.step_returning_lobby"))
         if cls.WaitDismissingLevelUp(cls.InGame.RETURN_LOBBY, delay):
             Logger.Log("Return to lobby button found, clicking it", LogLevel.DEBUG)
-            Click(cls.InGame.RETURN_LOBBY, 200)
+            cls.ClickWhileShown(cls.InGame.RETURN_LOBBY, 200)
         else:
             Logger.Log(f"Return to lobby button NOT found after {delay} ms", LogLevel.DEBUG)
 
@@ -383,7 +405,7 @@ class Miliastra:
         Logger.Log("+=+=+ Going back to the room +=+=+", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("miliastra.step_returning_room"))
         if cls.WaitDismissingLevelUp(cls.InGame.RETURN_ROOM, delay):
-            Click(cls.InGame.RETURN_ROOM, 200)
+            cls.ClickWhileShown(cls.InGame.RETURN_ROOM, 200)
         cls.LOBBY_DOOR.Wait(delay, 0, LoggerModule.LOG_WAIT)
         Sleep(250)
 
@@ -402,8 +424,8 @@ class Miliastra:
         if not SendKeyUntil(Key.MWPopular, Miliastra.PopularMW.STAR):
             Logger.Log("Popular MW screen NOT detected, achievements not reset", LogLevel.DEBUG)
             return
-        Click(cls.PopularMW.COLLECTION, 300)
-        if not IsInScreen(Miliastra.Collection.MANAGE, 20000):
+        if not ClickUntil(cls.PopularMW.COLLECTION, Miliastra.Collection.MANAGE, COLLECTION_RETRY_MS, 0, COLLECTION_OPEN_MS,
+                          raiseOnTimeout=False):
             Logger.Log("Wonderland collection screen NOT detected, achievements not reset", LogLevel.DEBUG)
             return
         Click(cls.Collection.MANAGE, 300)
@@ -423,11 +445,7 @@ class Miliastra:
         rowStep = Offset.ACHIEVEMENT_ROW.Get()
         checkbox = GridCell(cls.Collection.Reset.SAVE_DATA.GetCoords(), 1, index, 0, rowStep)
         ticked = GridCell(cls.Collection.Reset.SAVE_DATA_TICKED.Get(), 1, index, 0, rowStep)
-        for _ in range(2):
-            Click(checkbox, 300)
-            if ticked.Wait(1000, 30, LoggerModule.LOG_WAIT):
-                return True
-        return False
+        return ClickUntil(checkbox, ticked, 1000, 30, 2000, raiseOnTimeout=False)
 
     @classmethod
     def WeeklyExpLimitReached(cls, delay=20000):

@@ -1,12 +1,16 @@
-from automaton_commons.LibCommon import Click, GridCell
+from automaton_commons.LibCommon import Click, ClickUntil, ClickWhile, GridCell
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import SETTLE_MS, UI_TIMEOUT_MS, WaitGone, WaitSettled
+from automaton_commons.screen.ScreenNav import SETTLE_MS, UI_TIMEOUT_MS, WaitSettled
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils import Logger as LoggerModule
 from automaton_commons.utils.Logger import Logger, LogLevel
 from gi_automaton.Constants import Nation
 from gi_automaton.screen.Offset import Offset
 from yorha import Sleep
+
+# How long a click waits for the map menu to open, and for the screen it clicked to go away, before clicking again
+MENU_RETRY_MS = 1500
+MENU_GONE_MS = 2000
 
 # =======================================
 # Map Navigation Functions
@@ -94,7 +98,8 @@ class MapNavigation:
     def OpenMapMenu(cls):
         Logger.Log("+=+=+ OpenMapMenu +=+=+", LogLevel.DEBUG)
         if WaitSettled(cls.MAP_ICON, UI_TIMEOUT_MS):
-            Click(cls.MAP_ICON.Get().GetBottomRightCoords())
+            ClickUntil(cls.MAP_ICON.Get().GetBottomRightCoords(), cls.MENU_CLOSE, MENU_RETRY_MS,
+                       timeout=UI_TIMEOUT_MS, raiseOnTimeout=False)
 
     @classmethod
     def CountMapMenuHeaderLines(cls):
@@ -124,9 +129,8 @@ class MapNavigation:
         x = cell[0]
         y = cell[1] + (groupGaps * Offset.MAP_MENU_GROUP_GAP.Get()) + ((headerLines - 1) * Offset.MAP_MENU_HEADER_LINE.Get())
         Logger.Log(f"Clicking on Nation at coordinates: [{x}, {y}]", LogLevel.VERBOSE)
-        Click([x, y])
         # the X goes away with the menu, or dims under the confirm box of Miliastra
-        WaitGone(cls.MENU_CLOSE, UI_TIMEOUT_MS)
+        ClickWhile([x, y], cls.MENU_CLOSE, timeout=UI_TIMEOUT_MS, retryMs=MENU_GONE_MS)
         Sleep(SETTLE_MS)
 
     @classmethod
@@ -140,7 +144,7 @@ class MapNavigation:
         Logger.Log("+=+=+ TeleportTo +=+=+", LogLevel.DEBUG)
         Click(location)
         if cls.TpPossible():
-            Click(cls.Teleport.CONFIRM)
+            ClickWhile(cls.Teleport.CONFIRM, cls.Teleport.CONFIRM, timeout=UI_TIMEOUT_MS, retryMs=MENU_GONE_MS)
             Logger.Log("Teleport confirmed", LogLevel.DEBUG)
         else:
             raise RuntimeError("Teleport confirmation button not found")
