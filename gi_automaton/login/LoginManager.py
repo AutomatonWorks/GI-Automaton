@@ -2,6 +2,7 @@ from automaton_commons.LibCommon import Click, SendKeyUntil
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.screen.ScreenNav import BackToScreen, ScreenNavError
 from automaton_commons.types.PixelDef import PixelDef
+from yorha.vision.PixelGroup import AllOf
 from automaton_commons.utils import Logger as LoggerModule
 from automaton_commons.utils.Logger import Logger, LogLevel
 from automaton_commons.utils.LoginCore import LoginCore
@@ -77,6 +78,8 @@ class LoginManager(LoginCore):
             Resolution.QHD: [2000, 1090, Offset.NONE],
         })
 
+        DIALOG = AllOf(POPUP, ACCEPT)
+
     class Captcha:
         POPUP = PixelDef("0x5381FD", Position.C, AspectRatio.U, "Login.CAPTCHA_POPUP", {
             Resolution.FHD: [1280, 200, Offset.NONE],
@@ -136,7 +139,7 @@ class LoginManager(LoginCore):
 
     @classmethod
     def TermsPopup(cls):
-        return cls.Terms.POPUP
+        return cls.Terms.DIALOG
 
     @classmethod
     def ClickStartGame(cls):
@@ -150,8 +153,3 @@ class LoginManager(LoginCore):
     @classmethod
     def AdvanceLogin(cls):
         Click([ScreenWidth() // 2, (ScreenHeight() // 2) + 300])
-
-    # The captcha takes a moment to show up after the credentials.
-    @classmethod
-    def AfterSwitchLogin(cls):
-        Sleep(2000)
