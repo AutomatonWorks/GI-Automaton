@@ -1,9 +1,9 @@
 from automaton_commons.LibCommon import Click, ClickUntil, ClickWhile, GridCell
-from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import SETTLE_MS, UI_TIMEOUT_MS, WaitSettled
+from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.navigation.ScreenNav import SETTLE_MS, UI_TIMEOUT_MS, WaitSettled
 from automaton_commons.types.PixelDef import PixelDef
-from automaton_commons.utils import Logger as LoggerModule
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.utils.diagnostics import Logger as LoggerModule
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.Constants import Nation
 from gi_automaton.screen.Offset import Offset
 from yorha import Sleep

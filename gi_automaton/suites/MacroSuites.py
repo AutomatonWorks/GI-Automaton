@@ -1,13 +1,13 @@
 import traceback
 
 from automaton_commons.gui.GuiBridge import GuiBridge
-from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.screen.ScreenKeys import ScreenKeys
-from automaton_commons.screen.ScreenNav import IsInScreen
-from automaton_commons.utils.Logger import Logger, LogLevel
-from gi_automaton.utils.Lock import Lock
-from gi_automaton.utils.Report import GlobalReport, Report
+from automaton_commons.screen.navigation.ScreenKeys import ScreenKeys
+from automaton_commons.screen.navigation.ScreenNav import IsInScreen
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from gi_automaton.utils.locks.Lock import Lock
+from gi_automaton.utils.reporting.Report import GlobalReport, Report
 from yorha import Hotkey, TargetError
 
 # =======================================
@@ -28,7 +28,7 @@ class MacroSuites:
             from gi_automaton.fishing.Fishing import Fishing
             from gi_automaton.lazy_macros.BasicAuto import BasicAuto
             from gi_automaton.ui_navigation.Game import Game
-            from gi_automaton.ui_navigation.keyhints.HiddenDialogueUi import HiddenDialogueUi
+            from gi_automaton.ui_navigation.keyhints.dialogue.HiddenDialogueUi import HiddenDialogueUi
             from gi_automaton.ui_navigation.Navigation import Back
 
             inGame = 1 if Game.UI.PAIMON_ICON.Wait(cls.PIXEL_CHECK_MS, 0, False) else 0

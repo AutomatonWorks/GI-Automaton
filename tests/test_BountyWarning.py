@@ -7,12 +7,12 @@ import pytest
 
 from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.i18n import Locale as LocaleModule
-from automaton_commons.utils import FileHelper as FileHelperModule
-from automaton_commons.utils.FileHelper import FileHelper
-from automaton_commons.utils.Logger import Logger
+from automaton_commons.utils.diagnostics.Logger import Logger
+from automaton_commons.utils.storage import FileHelper as FileHelperModule
+from automaton_commons.utils.storage.FileHelper import FileHelper
 from gi_automaton import Constants
 from gi_automaton.i18n.Lang_en import Lang_en
-from gi_automaton.utils.BountyWarning import BountyWarning
+from gi_automaton.utils.calendar.BountyWarning import BountyWarning
 
 HOUR = 3600
 DAY = 86400

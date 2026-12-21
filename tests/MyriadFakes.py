@@ -6,8 +6,8 @@ import numpy as np
 
 from automaton_commons.worker.Capture import Frame
 from automaton_commons.worker.Region import Region
-from gi_automaton.myriad_melodies.Detector import HOLD_RGB, TAP_RGB
-from gi_automaton.myriad_melodies.Geometry import ComputeGeometry, Geometry
+from gi_automaton.myriad_melodies.detection.Detector import HOLD_RGB, TAP_RGB
+from gi_automaton.myriad_melodies.detection.Geometry import ComputeGeometry, Geometry
 from gi_automaton.myriad_melodies.Options import Options
 
 GEOMETRY = ComputeGeometry(Region(0, 0, 1920, 1080))

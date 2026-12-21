@@ -1,19 +1,19 @@
 import os
 import traceback
 
-from automaton_commons.gui.OverlayNotice import OverlayNotice
-from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.gui.overlay.OverlayNotice import OverlayNotice
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.screen.ScreenNav import BackToScreen, ScreenNavError
-from automaton_commons.utils import FileHelper as FileHelperModule
-from automaton_commons.utils.FileHelper import FileHelper
-from automaton_commons.utils.LauncherCore import LauncherCore
-from automaton_commons.utils.Logger import Logger, LogLevel
-from automaton_commons.utils.Reminder import Reminder
-from automaton_commons.utils.SettingsCache import SettingsCache
+from automaton_commons.screen.navigation.ScreenNav import BackToScreen, ScreenNavError
+from automaton_commons.utils.calendar.Reminder import Reminder
+from automaton_commons.utils.config.SettingsCache import SettingsCache
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.launch.LauncherCore import LauncherCore
+from automaton_commons.utils.storage import FileHelper as FileHelperModule
+from automaton_commons.utils.storage.FileHelper import FileHelper
 from gi_automaton.suites.MacroSuites import MacroSuites
-from gi_automaton.utils import FpsUnlockerConfig
-from gi_automaton.utils.Report import GlobalReport, Report
+from gi_automaton.utils.launch import FpsUnlockerConfig
+from gi_automaton.utils.reporting.Report import GlobalReport, Report
 
 # =======================================
 # Launcher core functions

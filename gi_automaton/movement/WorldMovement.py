@@ -1,6 +1,6 @@
 from automaton_commons.LibCommon import SendKey
-from automaton_commons.utils.Logger import Logger, LogLevel
-from gi_automaton.utils.Key import Key
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from gi_automaton.utils.hotkeys.Key import Key
 from yorha import Sleep, TickCount
 
 

@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
-from gi_automaton.myriad_melodies.Detector import NoteKind
+from gi_automaton.myriad_melodies.detection.Detector import NoteKind
 
 # How often a held key re-checks focus and its planned release.
 HOLD_CHECK_INTERVAL_S = 0.016

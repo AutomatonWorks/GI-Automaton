@@ -1,20 +1,20 @@
-from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, SendKey
-from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import BackToScreen
+from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.navigation.ScreenNav import BackToScreen
 from automaton_commons.types.PixelDef import PixelDef
-from automaton_commons.utils import Logger as LoggerModule
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.utils.diagnostics import Logger as LoggerModule
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.movement.dailies.CraftingBenchMovement import CraftingBenchMovement
 from gi_automaton.screen.Offset import Offset
 from gi_automaton.types.DailyNation import DailyNation
 from gi_automaton.ui_navigation.Bag import Bag
 from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.ui_navigation.ObtainedPopup import ObtainedPopup
-from gi_automaton.utils.Key import Key
-from gi_automaton.utils.Lock import Lock
-from gi_automaton.utils.Report import GlobalReport, Report
+from gi_automaton.utils.hotkeys.Key import Key
+from gi_automaton.utils.locks.Lock import Lock
+from gi_automaton.utils.reporting.Report import GlobalReport, Report
 from yorha import Sleep
 
 

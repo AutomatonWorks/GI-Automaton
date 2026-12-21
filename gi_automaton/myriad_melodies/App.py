@@ -2,12 +2,12 @@ import threading
 import traceback
 from enum import IntEnum
 
-from automaton_commons.utils.Logger import Logger
+from automaton_commons.utils.diagnostics.Logger import Logger
 from automaton_commons.worker.Capture import FrameCapture
 from automaton_commons.worker.GameWindow import MeasureClient, WindowExists, WindowUnavailable
 from automaton_commons.worker.SendInput import Keyboard
 from gi_automaton.myriad_melodies.Bot import RhythmBot
-from gi_automaton.myriad_melodies.Geometry import ComputeGeometry, Geometry
+from gi_automaton.myriad_melodies.detection.Geometry import ComputeGeometry, Geometry
 from gi_automaton.myriad_melodies.Options import Options
 
 WINDOW_CHECK_INTERVAL_S = 1.0

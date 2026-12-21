@@ -1,5 +1,5 @@
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.utils.AccountSettings import AccountSettings
+from automaton_commons.utils.login.AccountSettings import AccountSettings
 from gi_automaton.Constants import Nation
 
 

@@ -1,11 +1,11 @@
 from automaton_commons.LibCommon import SendKey, SendKeyUntil
-from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.types.PixelDef import PixelDef
-from automaton_commons.utils import Logger as LoggerModule
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.utils.diagnostics import Logger as LoggerModule
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.movement.WorldMovement import WorldMovement
 from gi_automaton.screen.Offset import Offset
-from gi_automaton.utils.Key import Key
+from gi_automaton.utils.hotkeys.Key import Key
 
 # The interact key is pressed once a second, for up to a minute, until the wheel shows
 INTERACT_RETRY_MS = 1000

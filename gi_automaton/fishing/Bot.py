@@ -9,7 +9,7 @@ import mss
 from automaton_commons.worker.Capture import GrabFrame
 from automaton_commons.worker.Region import Region
 from automaton_commons.worker.SendInput import Mouse
-from gi_automaton.fishing.AimCast import AimedCast
+from gi_automaton.fishing.aim.AimCast import AimedCast
 from gi_automaton.fishing.Cast import MAX_FAILED_CASTS, AutoCaster, CastTuning
 from gi_automaton.fishing.Detector import FindBarRow, FindMarkers, Hud, HudTracker, Markers
 from gi_automaton.fishing.Geometry import FishingGeometry, Rect

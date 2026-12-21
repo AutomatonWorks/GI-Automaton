@@ -2,7 +2,7 @@ import threading
 import traceback
 from enum import IntEnum
 
-from automaton_commons.utils.Logger import Logger
+from automaton_commons.utils.diagnostics.Logger import Logger
 from automaton_commons.worker.GameWindow import MeasureClient, WindowExists, WindowUnavailable
 from automaton_commons.worker.Region import Region
 from automaton_commons.worker.SendInput import Mouse

@@ -1,12 +1,12 @@
 from automaton_commons.LibCommon import Click, ClickUntil, ClickWhile, SendKeyUntil
-from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import UI_TIMEOUT_MS, BackToScreen, ScreenNavError
+from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.navigation.ScreenNav import UI_TIMEOUT_MS, BackToScreen, ScreenNavError
 from automaton_commons.types.PixelDef import PixelDef
-from automaton_commons.utils import Logger as LoggerModule
-from automaton_commons.utils.Logger import Logger, LogLevel
-from automaton_commons.utils.LoginCore import LoginCore
+from automaton_commons.utils.diagnostics import Logger as LoggerModule
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.login.LoginCore import LoginCore
 from gi_automaton.screen.Offset import Offset
-from gi_automaton.utils.Report import GlobalReport
+from gi_automaton.utils.reporting.Report import GlobalReport
 from yorha import ScreenHeight, ScreenWidth
 from yorha.vision.PixelGroup import AllOf, AnyOf
 
@@ -157,8 +157,8 @@ class LoginManager(LoginCore):
 
         DIALOG = AllOf(POPUP, ACCEPT)
 
-    class Captcha:
-        POPUP = PixelDef("0x5381FD", Position.C, AspectRatio.U, "Login.CAPTCHA_POPUP", {
+    class Puzzle:
+        POPUP = PixelDef("0x5381FD", Position.C, AspectRatio.U, "Login.PUZZLE_POPUP", {
             Resolution.FHD: [1280, 200, Offset.NONE],
             Resolution.QHD: [1720, 380, Offset.NONE],
         })
@@ -239,12 +239,12 @@ class LoginManager(LoginCore):
 
     @classmethod
     def BeginLogin(cls):
-        ready = AnyOf(cls.LOGIN_FORM, cls.SAVED_LOGIN_BOX, cls.CaptchaPopup(), cls.TermsPopup(), cls.LOGOUT_ICON)
+        ready = AnyOf(cls.LOGIN_FORM, cls.SAVED_LOGIN_BOX, cls.PuzzlePopup(), cls.TermsPopup(), cls.LOGOUT_ICON)
         return ready.Wait(cls.LOGIN_SCREEN_MS)
 
     @classmethod
-    def CaptchaPopup(cls):
-        return cls.Captcha.POPUP
+    def PuzzlePopup(cls):
+        return cls.Puzzle.POPUP
 
     @classmethod
     def TermsPopup(cls):

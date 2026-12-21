@@ -5,14 +5,14 @@ from typing import Protocol
 
 from automaton_commons.worker.Capture import Frame
 from gi_automaton.myriad_melodies.Calibration import SaveCalibrationPng
-from gi_automaton.myriad_melodies.EdgeTrack import Arrival, Edge
+from gi_automaton.myriad_melodies.detection.EdgeTrack import Arrival, Edge
+from gi_automaton.myriad_melodies.detection.Geometry import Geometry
+from gi_automaton.myriad_melodies.detection.Tracker import NoteTracker
 from gi_automaton.myriad_melodies.FrameDump import FrameRecorder, RecordingKeys
-from gi_automaton.myriad_melodies.Geometry import Geometry
 from gi_automaton.myriad_melodies.HitPlanner import HitPlanner
 from gi_automaton.myriad_melodies.Hitter import LaneKeys, NoteHitter
 from gi_automaton.myriad_melodies.Misses import MissPlan
 from gi_automaton.myriad_melodies.Options import LANE_COUNT, Options
-from gi_automaton.myriad_melodies.Tracker import NoteTracker
 
 FRAME_WAIT_S = 0.1
 IDLE_WAIT_S = 0.1

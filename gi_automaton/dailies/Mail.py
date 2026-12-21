@@ -1,15 +1,15 @@
-from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, ClickUntil, SendKeyUntil
-from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import UI_TIMEOUT_MS, BackToScreen, IsInScreen
+from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.navigation.ScreenNav import UI_TIMEOUT_MS, BackToScreen, IsInScreen
 from automaton_commons.types.PixelDef import PixelDef
-from automaton_commons.utils import Logger as LoggerModule
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.utils.diagnostics import Logger as LoggerModule
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.screen.Offset import Offset
 from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.ui_navigation.Navigation import Back
-from gi_automaton.utils.Report import GlobalReport, Report
+from gi_automaton.utils.reporting.Report import GlobalReport, Report
 
 # How long the mailbox gets to show "Claim all" after its entry is clicked, and how long each click waits for it
 MAILBOX_OPEN_MS = 6000

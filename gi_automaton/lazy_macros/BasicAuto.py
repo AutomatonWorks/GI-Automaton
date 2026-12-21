@@ -1,18 +1,18 @@
-from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import SendKey
-from automaton_commons.screen.GameInput import MouseClick, Send, SendInput
-from automaton_commons.screen.ScreenNav import IsInScreen
-from automaton_commons.utils import BasicAutoCore as BasicAutoCoreHost
-from automaton_commons.utils import FileHelper
-from automaton_commons.utils.BasicAutoCore import BasicAutoCore
-from automaton_commons.utils.IniValidator import IniValidator
-from automaton_commons.utils.Logger import Logger, LogLevel
-from automaton_commons.utils.SettingsCache import SettingsCache
+from automaton_commons.screen.input.GameInput import MouseClick, Send, SendInput
+from automaton_commons.screen.navigation.ScreenNav import IsInScreen
+from automaton_commons.utils.config.IniValidator import IniValidator
+from automaton_commons.utils.config.SettingsCache import SettingsCache
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.macros import BasicAutoCore as BasicAutoCoreHost
+from automaton_commons.utils.macros.BasicAutoCore import BasicAutoCore
+from automaton_commons.utils.storage import FileHelper
 from gi_automaton.ui_navigation.Game import Game
-from gi_automaton.utils.Key import Key
+from gi_automaton.utils.hotkeys.Key import Key
 from yorha import GetKeyState, KeyWait, SetKeyDelay, Sleep, ThisHotkey, TimeSinceThisHotkey
-from yorha.Hotkeys import Dispatch
+from yorha.keyboard.Hotkeys import Dispatch
 
 
 class BasicAuto(BasicAutoCore):

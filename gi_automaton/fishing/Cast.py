@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from automaton_commons.worker.SendInput import Mouse
-from gi_automaton.fishing.AimCast import AimedCast
+from gi_automaton.fishing.aim.AimCast import AimedCast
 from gi_automaton.fishing.Detector import Hud
 
 # Every cast, the first one included, is the same press: hold for CastTuning.holdS and pull the aim

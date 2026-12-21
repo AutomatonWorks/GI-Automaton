@@ -1,9 +1,9 @@
 import os
 
-from automaton_commons.gui.KeyCapStyle import KeyCapStyle
-from automaton_commons.utils.FileHelper import FileHelper
-from automaton_commons.utils.QoLKey import QoLKey
-from automaton_commons.utils.SettingsCache import SettingsCache
+from automaton_commons.gui.keyhints.KeyCapStyle import KeyCapStyle
+from automaton_commons.utils.config.SettingsCache import SettingsCache
+from automaton_commons.utils.hotkeys.QoLKey import QoLKey
+from automaton_commons.utils.storage.FileHelper import FileHelper
 from gi_automaton.Constants import Ini
 
 # Personal-use license: loaded from the user's install, never copied into the repo.

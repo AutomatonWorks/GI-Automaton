@@ -1,6 +1,6 @@
-from automaton_commons.gui.MacroMenuCore import MacroMenuCore
+from automaton_commons.gui.menus.MacroMenuCore import MacroMenuCore
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.screen.ScreenNav import IsInScreen
+from automaton_commons.screen.navigation.ScreenNav import IsInScreen
 
 
 def _BattlePass():

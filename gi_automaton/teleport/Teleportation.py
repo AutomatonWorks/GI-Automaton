@@ -1,9 +1,9 @@
-from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, ClickUntil, SendKey, ZoomIn, ZoomOut
-from automaton_commons.screen.GameInput import Send
-from automaton_commons.screen.LibScreen import GetGameCenter
-from automaton_commons.screen.ScreenNav import (
+from automaton_commons.screen.capture.LibScreen import GetGameCenter
+from automaton_commons.screen.input.GameInput import Send
+from automaton_commons.screen.navigation.ScreenNav import (
     LOAD_TIMEOUT_MS,
     UI_TIMEOUT_MS,
     BackToScreen,
@@ -13,16 +13,16 @@ from automaton_commons.screen.ScreenNav import (
     WaitGone,
     WaitSettled,
 )
-from yorha.vision.PixelGroup import AnyOf
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.Constants import App, Nation
 from gi_automaton.miliastra.Miliastra import Miliastra
 from gi_automaton.ui_navigation.Bag import Bag
 from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.ui_navigation.MapNavigation import MapNavigation
-from gi_automaton.utils.Key import Key
-from gi_automaton.utils.Report import GlobalReport
+from gi_automaton.utils.hotkeys.Key import Key
+from gi_automaton.utils.reporting.Report import GlobalReport
 from yorha import Sleep
+from yorha.vision.PixelGroup import AnyOf
 
 # Lobby keys; each one is also the tail of its "navigation.label.*" string
 LOBBY_TEYVAT = "teyvat"

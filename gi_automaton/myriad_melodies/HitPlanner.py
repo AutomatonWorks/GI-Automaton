@@ -4,9 +4,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from statistics import median
 
-from gi_automaton.myriad_melodies.Detector import NoteKind
-from gi_automaton.myriad_melodies.EdgeTrack import REF_MAX_SPEED, Arrival, Edge
-from gi_automaton.myriad_melodies.Geometry import Geometry
+from gi_automaton.myriad_melodies.detection.Detector import NoteKind
+from gi_automaton.myriad_melodies.detection.EdgeTrack import REF_MAX_SPEED, Arrival, Edge
+from gi_automaton.myriad_melodies.detection.Geometry import Geometry
 
 # Fewer samples than this and the song's speed is trusted over the note's own fit.
 MIN_FIT_SAMPLES = 4

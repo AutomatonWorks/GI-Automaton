@@ -1,10 +1,10 @@
 import threading
 
 from automaton_commons.gui.GuiBridge import GuiBridge
-from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import ActivateGame
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.Constants import Nation
 from gi_automaton.gui.ConfigPayload import ConfigBlock
 from gi_automaton.gui.MacroMenu import SectionsJson

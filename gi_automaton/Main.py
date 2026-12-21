@@ -16,46 +16,33 @@ import threading
 import gi_automaton
 import yorha
 from automaton_commons import LibCommon
-from automaton_commons.gui import ConfigPayloadCore, MacroMenuCore, StageSelectCore
+from automaton_commons.gui import ConfigPayloadCore
 from automaton_commons.gui.GuiBridge import GuiBridge
-from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.gui.menus import MacroMenuCore, StageSelectCore
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n import Locale as LocaleModule
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.remote import RemoteCli, RemoteSchema
 from automaton_commons.types import StageDatabaseCore
-from automaton_commons.utils import (
-    AppBootstrap as AppBootstrapModule,
-)
-from automaton_commons.utils import (
-    AppVersion,
-    BasicAutoCore,
-    CalendarUpdate,
-    ImageLoader,
-    IniUpdater,
-    LauncherCore,
-    MacroStack,
-    Reminder,
-    ReportCore,
-)
-from automaton_commons.utils import (
-    DevMode as DevModeModule,
-)
-from automaton_commons.utils import (
-    FileHelper as FileHelperModule,
-)
-from automaton_commons.utils import (
-    IniValidator as IniValidatorModule,
-)
-from automaton_commons.utils import (
-    LaunchFlow as LaunchFlowModule,
-)
-from automaton_commons.utils.AccountHotkeys import AccountHotkeys
-from automaton_commons.utils.AppBootstrap import AppBootstrap
-from automaton_commons.utils.DevMode import DevMode
-from automaton_commons.utils.FileHelper import FileHelper
-from automaton_commons.utils.IniValidator import IniValidator
-from automaton_commons.utils.LaunchFlow import LaunchFlow
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.utils.calendar import CalendarUpdate, Reminder
+from automaton_commons.utils.config import IniUpdater
+from automaton_commons.utils.config import IniValidator as IniValidatorModule
+from automaton_commons.utils.config.IniValidator import IniValidator
+from automaton_commons.utils.diagnostics import DevMode as DevModeModule
+from automaton_commons.utils.diagnostics.DevMode import DevMode
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.launch import LauncherCore
+from automaton_commons.utils.launch import LaunchFlow as LaunchFlowModule
+from automaton_commons.utils.launch.LaunchFlow import LaunchFlow
+from automaton_commons.utils.lifecycle import AppBootstrap as AppBootstrapModule
+from automaton_commons.utils.lifecycle.AppBootstrap import AppBootstrap
+from automaton_commons.utils.login.AccountHotkeys import AccountHotkeys
+from automaton_commons.utils.macros import BasicAutoCore, MacroStack
+from automaton_commons.utils.reporting import ReportCore
+from automaton_commons.utils.screen import ImageLoader
+from automaton_commons.utils.storage import FileHelper as FileHelperModule
+from automaton_commons.utils.storage.FileHelper import FileHelper
+from automaton_commons.utils.updates import AppVersion
 from gi_automaton import Constants
 from gi_automaton.gui.ConfigPayload import AccountForm, ConfigBlock
 from gi_automaton.gui.MacroMenu import MacroMenu
@@ -67,11 +54,11 @@ from gi_automaton.types.LaunchOption import LaunchOption
 from gi_automaton.types.StageDatabase import StageDatabase
 from gi_automaton.types.StageTypeDatabase import StageTypeDatabase
 from gi_automaton.types.State import State
-from gi_automaton.utils.BountyWarning import BountyWarning
-from gi_automaton.utils.Key import Key
-from gi_automaton.utils.Lock import Lock
-from gi_automaton.utils.Report import GlobalReport
-from gi_automaton.utils.ResetRules import ResetRules
+from gi_automaton.utils.calendar.BountyWarning import BountyWarning
+from gi_automaton.utils.calendar.ResetRules import ResetRules
+from gi_automaton.utils.hotkeys.Key import Key
+from gi_automaton.utils.locks.Lock import Lock
+from gi_automaton.utils.reporting.Report import GlobalReport
 from yorha import SetTimer, SetTimerOnOwnThread
 
 PACKAGE_DIR = os.path.dirname(os.path.abspath(gi_automaton.__file__))
@@ -97,7 +84,7 @@ def AssignHosts() -> None:
     StageDatabaseCore.StageTypeDatabase = StageTypeDatabase
     AppVersion.VERSION_FILE = os.path.join(PACKAGE_DIR, "VERSION")
     ImageLoader.IMAGE_DIR = os.path.join(PACKAGE_DIR, ".img")
-    IniUpdater.SCHEMA_FILE = os.path.join(PACKAGE_DIR, "utils", "IniGenerator.py")
+    IniUpdater.SCHEMA_FILE = os.path.join(PACKAGE_DIR, "utils", "config", "IniGenerator.py")
     AppBootstrapModule.LaunchOption = LaunchOption
     AppBootstrapModule.MacroMenu = MacroMenu
     AppBootstrapModule.Lock = Lock
@@ -138,22 +125,22 @@ def RegisterGameTimers() -> None:
 
 # The key sets read the QoL keys, so a settings save builds and registers them again.
 def RegisterScreenKeys() -> None:
-    from automaton_commons.screen.ScreenKeys import ScreenKeys
-    from gi_automaton.ui_navigation.keyhints.BagButtons import BagButtons
-    from gi_automaton.ui_navigation.keyhints.BagGrids import BagGrids
-    from gi_automaton.ui_navigation.keyhints.CraftGrids import CraftGrids
-    from gi_automaton.ui_navigation.keyhints.DialogueScreen import DialogueScreen
-    from gi_automaton.ui_navigation.keyhints.EquipButtons import EquipButtons
-    from gi_automaton.ui_navigation.keyhints.EquipGrids import EquipGrids
-    from gi_automaton.ui_navigation.keyhints.EventsScreen import EventsScreen
-    from gi_automaton.ui_navigation.keyhints.ForgeScreen import ForgeScreen
-    from gi_automaton.ui_navigation.keyhints.MailboxScreen import MailboxScreen
-    from gi_automaton.ui_navigation.keyhints.OneOptionDialog import OneOptionDialog
-    from gi_automaton.ui_navigation.keyhints.QuantityKeys import QuantityKeys
-    from gi_automaton.ui_navigation.keyhints.RewardScreen import RewardScreen
-    from gi_automaton.ui_navigation.keyhints.SalvageScreen import SalvageScreen
-    from gi_automaton.ui_navigation.keyhints.TeapotScreen import TeapotScreen
-    from gi_automaton.ui_navigation.keyhints.TwoOptionDialog import TwoOptionDialog
+    from automaton_commons.screen.navigation.ScreenKeys import ScreenKeys
+    from gi_automaton.ui_navigation.keyhints.activities.EventsScreen import EventsScreen
+    from gi_automaton.ui_navigation.keyhints.activities.MailboxScreen import MailboxScreen
+    from gi_automaton.ui_navigation.keyhints.activities.RewardScreen import RewardScreen
+    from gi_automaton.ui_navigation.keyhints.activities.TeapotScreen import TeapotScreen
+    from gi_automaton.ui_navigation.keyhints.crafting.CraftGrids import CraftGrids
+    from gi_automaton.ui_navigation.keyhints.crafting.ForgeScreen import ForgeScreen
+    from gi_automaton.ui_navigation.keyhints.crafting.QuantityKeys import QuantityKeys
+    from gi_automaton.ui_navigation.keyhints.dialogue.DialogueScreen import DialogueScreen
+    from gi_automaton.ui_navigation.keyhints.dialogue.OneOptionDialog import OneOptionDialog
+    from gi_automaton.ui_navigation.keyhints.dialogue.TwoOptionDialog import TwoOptionDialog
+    from gi_automaton.ui_navigation.keyhints.equipment.EquipButtons import EquipButtons
+    from gi_automaton.ui_navigation.keyhints.equipment.EquipGrids import EquipGrids
+    from gi_automaton.ui_navigation.keyhints.equipment.SalvageScreen import SalvageScreen
+    from gi_automaton.ui_navigation.keyhints.inventory.BagButtons import BagButtons
+    from gi_automaton.ui_navigation.keyhints.inventory.BagGrids import BagGrids
 
     # a new list, so a refresh running on the timer thread keeps iterating the old one
     ScreenKeys.sets = []
@@ -271,7 +258,7 @@ def _ToggleFishingOverlay(*_) -> None:
 
 # Registers the game's hotkeys from the conf. A settings save clears every hotkey and runs this again.
 def RegisterHotkeys() -> None:
-    from automaton_commons.screen.ScreenKeys import ScreenKeys
+    from automaton_commons.screen.navigation.ScreenKeys import ScreenKeys
     from gi_automaton.suites.MacroSuites import MacroSuites
     from gi_automaton.testing.Tests import TestFunction
 

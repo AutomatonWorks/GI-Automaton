@@ -1,18 +1,18 @@
 import traceback
 from types import SimpleNamespace
 
-from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.screen.ScreenNav import BackToScreen, ScreenNavError
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.screen.navigation.ScreenNav import BackToScreen, ScreenNavError
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.dailies.CraftingBench import CraftingBench
 from gi_automaton.dailies.Forge import Forge
 from gi_automaton.dailies.Katherine import Katherine
 from gi_automaton.movement.Itinerary import Itinerary
 from gi_automaton.types.DailyNation import DailyNation
 from gi_automaton.ui_navigation.Game import Game
-from gi_automaton.utils.Lock import Lock
-from gi_automaton.utils.Report import GlobalReport, Report
+from gi_automaton.utils.locks.Lock import Lock
+from gi_automaton.utils.reporting.Report import GlobalReport, Report
 
 # =======================================
 # Dailies orchestrator

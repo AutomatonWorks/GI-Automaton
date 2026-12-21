@@ -1,9 +1,9 @@
 from automaton_commons.gui.GuiBridge import GuiBridge
-from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.utils.AppBootstrap import AppBootstrap
-from automaton_commons.utils.FileHelper import FileHelper
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.lifecycle.AppBootstrap import AppBootstrap
+from automaton_commons.utils.storage.FileHelper import FileHelper
 from gi_automaton.fishing.App import ExitCode, Session
 from gi_automaton.fishing.Bot import Phase
 from gi_automaton.fishing.FishingBait import FishingBait
@@ -19,7 +19,7 @@ from yorha import Checkpoint, Hotkey, RequestStop, Sleep, WinExist
 # takes; once every bait went without a bite the pond is empty: it leaves the spot, skips the clock to the other
 # half of the day (which refills the pond once a day), comes back and fishes again. The second empty pond ends the
 # run. This side reads no pixel while the bot runs.
-# Auto aim (beta): Advanced, with each cast steered onto a fish (OpenCV, fishing/Aim*.py); CAST_DOWN is then
+# Auto aim (beta): Advanced, with each cast steered onto a fish (OpenCV, fishing/aim); CAST_DOWN is then
 # only the pull of a cast with no fish in sight.
 # Inspired by Genshin-fishing by Nigh, whose HUD templates it uses (see fishing/CREDITS.txt).
 

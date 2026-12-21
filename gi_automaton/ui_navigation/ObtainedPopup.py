@@ -1,5 +1,5 @@
 from automaton_commons.LibCommon import Click
-from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.types.PixelDef import PixelDef
 from gi_automaton.screen.Offset import Offset
 from gi_automaton.ui_navigation.Game import Game

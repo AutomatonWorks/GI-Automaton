@@ -1,8 +1,8 @@
 from automaton_commons.LibCommon import SendKey
-from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.types.PixelDef import PixelDef
 from gi_automaton.screen.Offset import Offset
-from gi_automaton.utils.Key import Key
+from gi_automaton.utils.hotkeys.Key import Key
 from yorha import Sleep
 
 

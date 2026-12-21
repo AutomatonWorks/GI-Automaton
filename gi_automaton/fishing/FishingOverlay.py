@@ -1,8 +1,8 @@
-from automaton_commons.utils.AppBootstrap import AppBootstrap
-from automaton_commons.utils.FileHelper import FileHelper
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.lifecycle.AppBootstrap import AppBootstrap
+from automaton_commons.utils.storage.FileHelper import FileHelper
 from automaton_commons.worker.GameWindow import WindowUnavailable
-from gi_automaton.fishing.AimOverlay import AimOverlay
+from gi_automaton.fishing.aim.AimOverlay import AimOverlay
 from yorha import WinExist
 
 # Dev overlay of the fishing aim (FishingOverlayHK): AimOverlay draws the fish, their lead points and the landing

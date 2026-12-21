@@ -1,21 +1,21 @@
 import re
 
 from automaton_commons.LibCommon import SendKey
-from automaton_commons.screen.LibOCR import LibOCR
-from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import IsInScreen
+from automaton_commons.screen.capture.LibOCR import LibOCR
+from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.navigation.ScreenNav import IsInScreen
 from automaton_commons.types.PixelDef import PixelDef
-from yorha.vision.PixelGroup import AllOf, AnyOf
-from automaton_commons.utils import Logger as LoggerModule
-from automaton_commons.utils.FileHelper import FileHelper
-from automaton_commons.utils.IniValidator import IniValidator
-from automaton_commons.utils.Logger import Logger, LogLevel
-from automaton_commons.utils.SettingsCache import SettingsCache
+from automaton_commons.utils.config.IniValidator import IniValidator
+from automaton_commons.utils.config.SettingsCache import SettingsCache
+from automaton_commons.utils.diagnostics import Logger as LoggerModule
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.storage.FileHelper import FileHelper
 from gi_automaton.Constants import Ini
 from gi_automaton.screen.Offset import Offset
-from gi_automaton.utils.Key import Key
-from gi_automaton.utils.Report import GlobalReport
+from gi_automaton.utils.hotkeys.Key import Key
+from gi_automaton.utils.reporting.Report import GlobalReport
 from yorha import Sleep
+from yorha.vision.PixelGroup import AllOf, AnyOf
 
 # ================================================
 # Functions that happen while you are "In Game"

@@ -1,14 +1,20 @@
-from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.screen.ScreenNav import LOAD_TIMEOUT_MS, UI_TIMEOUT_MS, BackToScreen, IsInScreen, WaitSettled
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.screen.navigation.ScreenNav import (
+    LOAD_TIMEOUT_MS,
+    UI_TIMEOUT_MS,
+    BackToScreen,
+    IsInScreen,
+    WaitSettled,
+)
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.miliastra.Miliastra import Miliastra
 from gi_automaton.miliastra.PopularElementalShaft import PopularElementalShaft
 from gi_automaton.miliastra.PopularFadingYears import PopularFadingYears
 from gi_automaton.miliastra.XPFarmAuto import XPFarmAuto
 from gi_automaton.ui_navigation.Game import Game
-from gi_automaton.utils.Key import Key
-from gi_automaton.utils.Lock import Lock
+from gi_automaton.utils.hotkeys.Key import Key
+from gi_automaton.utils.locks.Lock import Lock
 from yorha import Checkpoint
 
 # Consecutive runs that never reach the lobby door before the exp loop gives up

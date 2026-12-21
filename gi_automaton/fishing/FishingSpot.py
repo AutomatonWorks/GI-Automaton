@@ -1,16 +1,16 @@
-from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, SendKey, SendKeyUntil
-from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.ScreenNav import IsInScreen
+from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
+from automaton_commons.screen.navigation.ScreenNav import IsInScreen
 from automaton_commons.types.PixelDef import PixelDef
-from yorha.vision.PixelGroup import AllOf
-from automaton_commons.utils import Logger as LoggerModule
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.utils.diagnostics import Logger as LoggerModule
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.screen.Offset import Offset
 from gi_automaton.ui_navigation.Game import Game
-from gi_automaton.ui_navigation.keyhints.TwoOptionDialog import TwoOptionDialog
-from gi_automaton.utils.Key import Key
+from gi_automaton.ui_navigation.keyhints.dialogue.TwoOptionDialog import TwoOptionDialog
+from gi_automaton.utils.hotkeys.Key import Key
+from yorha.vision.PixelGroup import AllOf
 
 # Leaving and re-entering fishing mode at the spot the character stands on. QHD measured on full 3440x1440
 # captures; FHD is derived, and the thin exit ring may need re-measuring there.

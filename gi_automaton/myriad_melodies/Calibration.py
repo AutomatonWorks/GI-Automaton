@@ -2,7 +2,7 @@ import mss
 import mss.tools
 import numpy as np
 
-from gi_automaton.myriad_melodies.Geometry import Geometry
+from gi_automaton.myriad_melodies.detection.Geometry import Geometry
 
 LANE_RGB = (0, 255, 0)
 HIT_RGB = (255, 0, 0)

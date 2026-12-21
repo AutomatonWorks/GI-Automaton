@@ -1,6 +1,6 @@
 from automaton_commons.LibCommon import MoveCameraY, SendKey
-from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.screen.navigation.ScreenNav import BackToScreen, IsInScreen
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.Constants import Nation
 from gi_automaton.movement.artifacts.SumeruDesertPyramid import SumeruDesertPyramid
 from gi_automaton.movement.dailies.KathMovement import KathMovement

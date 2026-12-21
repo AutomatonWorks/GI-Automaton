@@ -1,10 +1,9 @@
 from types import SimpleNamespace
 
 from automaton_commons.LibCommon import Drag, SendKey, ZoomIn, ZoomOut
-from automaton_commons.screen.LibScreen import AspectRatio, GetGameCenter, Position, Resolution
-from automaton_commons.screen.ScreenNav import OpenByKey
+from automaton_commons.screen.capture.LibScreen import AspectRatio, GetGameCenter, Position, Resolution
+from automaton_commons.screen.navigation.ScreenNav import OpenByKey
 from automaton_commons.types.PixelDef import PixelDef
-from yorha.vision.PixelGroup import AnyOf
 from gi_automaton.Constants import Nation
 from gi_automaton.miliastra.Miliastra import Miliastra
 from gi_automaton.movement.Itinerary import Itinerary
@@ -12,8 +11,9 @@ from gi_automaton.movement.Legs import Legs
 from gi_automaton.screen.Offset import Offset
 from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.ui_navigation.MapNavigation import MapNavigation
-from gi_automaton.utils.Key import Key
+from gi_automaton.utils.hotkeys.Key import Key
 from yorha import Sleep
+from yorha.vision.PixelGroup import AnyOf
 
 
 class SumeruDesertPyramid:

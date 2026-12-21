@@ -1,5 +1,5 @@
-from automaton_commons.gui.StatusOverlay import StatusOverlay
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.movement.Legs import Legs
 from gi_automaton.teleport.Anchor import Anchor
 

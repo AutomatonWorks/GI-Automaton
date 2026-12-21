@@ -1,17 +1,17 @@
-from automaton_commons.gui.StatusOverlay import StatusOverlay
+from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, SendKeyUntil
-from automaton_commons.screen.GameInput import MouseMove, Send
-from automaton_commons.screen.LibScreen import AspectRatio, GetGameClientSize, Position, Resolution
-from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen, ScreenNavError
+from automaton_commons.screen.capture.LibScreen import AspectRatio, GetGameClientSize, Position, Resolution
+from automaton_commons.screen.input.GameInput import MouseMove, Send
+from automaton_commons.screen.navigation.ScreenNav import BackToScreen, IsInScreen, ScreenNavError
 from automaton_commons.types.PixelDef import PixelDef
-from yorha.vision.PixelGroup import AllOf
-from automaton_commons.utils import Logger as LoggerModule
-from automaton_commons.utils.Logger import Logger, LogLevel
+from automaton_commons.utils.diagnostics import Logger as LoggerModule
+from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.screen.Offset import Offset
 from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.ui_navigation.Navigation import Back
 from yorha import Checkpoint, TickCount
+from yorha.vision.PixelGroup import AllOf
 
 # The world clock (Paimon menu, left column under the mail): skips the time of day forward.
 # The dial runs 12:00 at the top, 18:00 right, 00:00 bottom and 06:00 left; the hand only turns clockwise
