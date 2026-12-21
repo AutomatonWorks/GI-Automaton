@@ -13,7 +13,7 @@ from automaton_commons.screen.ScreenNav import (
     WaitGone,
     WaitSettled,
 )
-from automaton_commons.types.PixelGroup import AnyOf
+from yorha.vision.PixelGroup import AnyOf
 from automaton_commons.utils.Logger import Logger, LogLevel
 from gi_automaton.Constants import App, Nation
 from gi_automaton.miliastra.Miliastra import Miliastra

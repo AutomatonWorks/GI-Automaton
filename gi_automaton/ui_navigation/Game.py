@@ -5,7 +5,7 @@ from automaton_commons.screen.LibOCR import LibOCR
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.screen.ScreenNav import IsInScreen
 from automaton_commons.types.PixelDef import PixelDef
-from automaton_commons.types.PixelGroup import AllOf, AnyOf
+from yorha.vision.PixelGroup import AllOf, AnyOf
 from automaton_commons.utils import Logger as LoggerModule
 from automaton_commons.utils.FileHelper import FileHelper
 from automaton_commons.utils.IniValidator import IniValidator

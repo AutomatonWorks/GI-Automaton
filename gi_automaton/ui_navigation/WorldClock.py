@@ -5,7 +5,7 @@ from automaton_commons.screen.GameInput import MouseMove, Send
 from automaton_commons.screen.LibScreen import AspectRatio, GetGameClientSize, Position, Resolution
 from automaton_commons.screen.ScreenNav import BackToScreen, IsInScreen, ScreenNavError
 from automaton_commons.types.PixelDef import PixelDef
-from automaton_commons.types.PixelGroup import AllOf
+from yorha.vision.PixelGroup import AllOf
 from automaton_commons.utils import Logger as LoggerModule
 from automaton_commons.utils.Logger import Logger, LogLevel
 from gi_automaton.screen.Offset import Offset

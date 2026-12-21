@@ -4,7 +4,7 @@ from automaton_commons.LibCommon import Drag, SendKey, ZoomIn, ZoomOut
 from automaton_commons.screen.LibScreen import AspectRatio, GetGameCenter, Position, Resolution
 from automaton_commons.screen.ScreenNav import OpenByKey
 from automaton_commons.types.PixelDef import PixelDef
-from automaton_commons.types.PixelGroup import AnyOf
+from yorha.vision.PixelGroup import AnyOf
 from gi_automaton.Constants import Nation
 from gi_automaton.miliastra.Miliastra import Miliastra
 from gi_automaton.movement.Itinerary import Itinerary
