@@ -1,6 +1,6 @@
 from automaton_commons.gui.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.LibCommon import Click, SendKey
+from automaton_commons.LibCommon import Click, ClickUntil, ClickWhile, SendKey
 from automaton_commons.screen.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.screen.ScreenNav import IsInScreen
 from automaton_commons.types.PixelDef import PixelDef
@@ -77,16 +77,15 @@ class Forge:
         if cls.EXCLAMATION.Wait(201, 0, LoggerModule.LOG_WAIT):
             # Select "Forge Queue" tab
             if cls.QUEUE_TAB.Wait(101, 0, LoggerModule.LOG_WAIT):
-                Click(cls.QUEUE_TAB)
+                ClickWhile(cls.QUEUE_TAB, cls.QUEUE_TAB)
             # Claim all
             if cls.CLAIM_ALL.Wait(102, 0, LoggerModule.LOG_WAIT):
-                Click(cls.CLAIM_ALL)
-                if Confirm.OPTIONS_1.Wait(1000, 0, LoggerModule.LOG_WAIT):
-                    Click(cls.CLAIM_ALL)
+                if ClickUntil(cls.CLAIM_ALL, Confirm.OPTIONS_1, 1000, raiseOnTimeout=False):
+                    Back.Once()
         StatusOverlay.Step(Locale.Get("forge.step_crafting"))
         # Select "Materials" tab
         if cls.MATERIALS_TAB.Wait(502, 0, LoggerModule.LOG_WAIT):
-            Click(cls.MATERIALS_TAB, 300)
+            ClickWhile(cls.MATERIALS_TAB, cls.MATERIALS_TAB, clickDelay=300)
             Sleep(200)
         # Select "Mystic Enhancement Ore"
         Click(cls.MYSTIC_ORE)
@@ -95,9 +94,10 @@ class Forge:
             Logger.Log("Can't craft!", LogLevel.DEBUG)
         else:
             Logger.Log("Crafting!", LogLevel.DEBUG)
-            # Craft
-            for _ in range(4):
-                Click(Confirm.BOTTOM_RIGHT, 50)
+            if not ClickUntil(Confirm.BOTTOM_RIGHT, cls.ZERO_CHECK, 500, raiseOnTimeout=False):
+                Logger.Log("DoForge: crafting did not reach zero", LogLevel.DEBUG)
+                Back.Once()
+                return False
             Lock.UpdateLock(Lock.FORGE_QUEUE)
         Back.Once()
         return True
