@@ -266,6 +266,9 @@ def AccountSchema(
     password = PasswordSetting(
         "passwd", At("password.label", "Password"), help=At("password.help", "Encrypted for this Windows user."),
     )
+    uid = TextSetting(
+        "uid", At("uid.label", "UID"), digitsOnly=True, help=At("uid.help", "Checked in game before a run on this account."),
+    )
     server = ChoiceSetting(
         "Server",
         At("server.label", "Server"),
@@ -323,7 +326,7 @@ def AccountSchema(
     )
     myriadTitle = At("group.myriad", "Myriad Melodies")
     return [
-        Group("", [accountName, mail], [server, password]),
+        Group("", [accountName, mail], [server, password], [uid]),
         Group(At("group.dailies", "Dailies"), [bench, kath, forge]),
         Group(myriadTitle, [myriadMisses, myriadMissesExtra], tab=myriadTitle),
     ]

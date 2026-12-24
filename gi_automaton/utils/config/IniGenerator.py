@@ -263,6 +263,7 @@ ACCOUNTS = IniFile(
             Key("AccountName", ""),
             Key("mail", ""),
             Key("passwd", "", secret=True),
+            Key("uid", ""),
             Key("Server", "europe"),
             Key("CraftingBenchNation", 0, "Which crafting bench crafts the resin, as a Nation id. 0 = disabled"),
             Key("KathNation", 1, "Which Katheryne claims the dailies, as a Nation id. 0 = disabled"),

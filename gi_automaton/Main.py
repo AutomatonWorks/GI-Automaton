@@ -23,6 +23,7 @@ from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n import Locale as LocaleModule
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.remote import RemoteCli, RemoteSchema
+from automaton_commons.remote.AccountLaunch import AccountLaunch
 from automaton_commons.types import StageDatabaseCore
 from automaton_commons.utils.calendar import CalendarUpdate, Reminder
 from automaton_commons.utils.config import IniUpdater
@@ -48,6 +49,7 @@ from gi_automaton.gui.ConfigPayload import AccountForm, ConfigBlock
 from gi_automaton.gui.MacroMenu import MacroMenu
 from gi_automaton.gui.StageSelectLogic import StageSelectHooks
 from gi_automaton.i18n.Lang_en import Lang_en
+from gi_automaton.login.AccountCheck import AccountCheck
 from gi_automaton.login.LoginManager import LoginManager
 from gi_automaton.suites.LauncherSuites import LauncherSuites
 from gi_automaton.types.LaunchOption import LaunchOption
@@ -104,6 +106,7 @@ def AssignHosts() -> None:
     StageSelectCore.StageDatabase = StageDatabase
     StageSelectCore.StageTypeDatabase = StageTypeDatabase
     StageSelectCore.configBlock = ConfigBlock
+    AccountLaunch.adapter = AccountCheck.Adapter()
     RemoteSchema.AccountGroups = AccountForm
 
 

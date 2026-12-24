@@ -115,6 +115,12 @@ class LoginManager(LoginCore):
         Resolution.WQXGA: [1720, 932, Offset.NONE],
     })
 
+    # Assumed to be the notice ZZZ shows, same place and text: no Genshin capture has it yet.
+    LOGIN_NOTICE = PixelDef("", Position.C, AspectRatio.U, "Login.LOGIN_NOTICE", {
+        Resolution.FHD: [1031, 63, 1529, 102, Offset.NONE],
+        Resolution.QHD: [1388, 84, 2052, 136, Offset.NONE],
+    })
+
     class Logout:
         # Paimon menu "Return to Title Screen" button (bottom-left of menu)
         EXIT_BUTTON = PixelDef("0xD3BC8E", Position.L, AspectRatio.U, "Logout.EXIT_BUTTON", {

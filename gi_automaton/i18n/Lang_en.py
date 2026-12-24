@@ -162,6 +162,8 @@ class Lang_en:
 
         "gui.account_settings.account_name.label": "Name",
         "gui.account_settings.account_name.help": "Display name for this account. Falls back to the mail if blank.",
+        "gui.account_settings.uid.label": "UID",
+        "gui.account_settings.uid.help": "Checked in game before a run on this account.",
         "gui.account_settings.server.label": "Server",
         "gui.account_settings.server.help": "Server this account plays on. Daily and weekly resets follow its time zone.",
         "gui.account_settings.server.america": "America (UTC-5)",

@@ -15,6 +15,7 @@ def test_LoginServerAndNationsAreTheAccountFields(qapp, tmp_path):
         "Account0.mail",
         "Account0.Server",
         "Account0.passwd",
+        "Account0.uid",
         "Account0.CraftingBenchNation",
         "Account0.KathNation",
         "Account0.ForgeNation",
