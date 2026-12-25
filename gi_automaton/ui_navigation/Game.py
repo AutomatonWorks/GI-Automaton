@@ -9,6 +9,7 @@ from automaton_commons.utils.config.IniValidator import IniValidator
 from automaton_commons.utils.config.SettingsCache import SettingsCache
 from automaton_commons.utils.diagnostics import Logger as LoggerModule
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.launch.GameCore import GameCore
 from automaton_commons.utils.storage.FileHelper import FileHelper
 from gi_automaton.Constants import Ini
 from gi_automaton.screen.Offset import Offset
@@ -25,7 +26,8 @@ from yorha.vision.PixelGroup import AllOf, AnyOf
 # ================================================
 
 
-class Game:
+class Game(GameCore):
+    REPORT = GlobalReport
 
     class UI:
         # Cream arrow between the F key box and the selected interact prompt. It sits higher or lower with the
@@ -140,39 +142,46 @@ class Game:
         return False
 
     @staticmethod
-    def EndScreen(status="completed"):
+    def _LeaveMiliastra() -> None:
         # Miliastra imports Game, so it is imported here
         from gi_automaton.miliastra.Miliastra import Miliastra
 
-        Logger.Log("+=+=+ EndScreen +=+=+", LogLevel.DEBUG)
+        if IsInScreen(Miliastra.PAIMON_ICON, 1000):
+            Miliastra.LeaveMiliastra()
+            Sleep(2000)
+
+    @classmethod
+    def PrepareNextStep(cls) -> None:
+        cls._LeaveMiliastra()
+
+    @classmethod
+    def OpenEndScreen(cls) -> str:
+        # Miliastra imports Game, so it is imported here
+        from gi_automaton.miliastra.Miliastra import Miliastra
 
         confIniFile = FileHelper.GetConfFileLocation()
         endScreen = IniValidator.ValidateNumberOption(
             SettingsCache.Read(confIniFile, Ini.Config.Section.GAME, "end_screen", 0), 100)
-        logMsg = "Ending the Macro in the "
 
-        if (endScreen < 100) and IsInScreen(Miliastra.PAIMON_ICON, 1000):
-            Miliastra.LeaveMiliastra()
-            Sleep(2000)
+        if endScreen < 100:
+            cls._LeaveMiliastra()
 
         # MILIASTRA
         match endScreen:
             case 100:
                 # Advantages: None - Just the default
-                Logger.Log(logMsg + "InGame Miliastra.", LogLevel.DEBUG)
                 if (not IsInScreen(Miliastra.PAIMON_ICON, 1000)) and IsInScreen(Game.UI.IN_GAME, 1000):
                     Miliastra.EnterMiliastra()
+                return "InGame Miliastra"
             # TEYVAT
             case 1:
                 # Advantages: Direct TP Access, Battery in view, Low CPU usage
-                Logger.Log(logMsg + "Map.", LogLevel.DEBUG)
                 SendKey(Key.Map)
+                return "Map"
             case 2:
                 # Advantages: Event Information, Low CPU usage
-                Logger.Log(logMsg + "Events.", LogLevel.DEBUG)
                 SendKey(Key.Events)
+                return "Events"
             case _:
                 # Advantages: None - Just the default
-                Logger.Log(logMsg + "InGame.", LogLevel.DEBUG)
-
-        FileHelper.WriteEndStatus(GlobalReport.EndStatus(status))
+                return "InGame"
