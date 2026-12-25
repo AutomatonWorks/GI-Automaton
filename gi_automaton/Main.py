@@ -58,7 +58,6 @@ from gi_automaton.types.StageTypeDatabase import StageTypeDatabase
 from gi_automaton.types.State import State
 from gi_automaton.utils.calendar.BountyWarning import BountyWarning
 from gi_automaton.utils.calendar.ResetRules import ResetRules
-from gi_automaton.utils.hotkeys.Key import Key
 from gi_automaton.utils.locks.Lock import Lock
 from gi_automaton.utils.reporting.Report import GlobalReport
 from yorha import SetTimer, SetTimerOnOwnThread
@@ -296,9 +295,6 @@ def Startup() -> None:
         AppBootstrap.perf.Lap("hotkeys")
         AppBootstrap.InstallTray(lambda: MacroMenu.Show(), ConfigBlock)
         AppBootstrap.perf.Lap("tray")
-
-        AppBootstrap.ApplyOnSave(Key.LoadKeyMap)
-        AppBootstrap.perf.Lap("key map")
 
         # ==========================================
         # Launching after everything has been set up

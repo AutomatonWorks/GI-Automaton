@@ -17,6 +17,7 @@ from yorha import Hotkey, TargetError
 class MacroSuites:
 
     lastBindingState = ""
+    boundLootKey = ""
     lastBindingError = ""
 
     # PixelColor.Wait spins for the whole timeout on a miss, stalling hotkey threads
@@ -42,11 +43,15 @@ class MacroSuites:
             BasicAuto.AutoDisableContext(specialMode != "", specialMode)
             cls.lastBindingError = ""
             contextState = "On" if BasicAuto.ContextActionOn else "Off"
-            bindingState = f"{inGame}-{contextState}"
+            lootKey = BasicAuto.LootHoldKey()
+            bindingState = f"{inGame}-{contextState}-{lootKey}"
             if bindingState == cls.lastBindingState:
                 return
             cls.lastBindingState = bindingState
-            lootKey = BasicAuto.LootHoldKey()
+            # another account can have another Interact key
+            if cls.boundLootKey not in ("", lootKey):
+                Hotkey("~$*" + cls.boundLootKey, lambda *_: BasicAuto.LootPress(), "Off")
+            cls.boundLootKey = lootKey
             contextHotkey = BasicAuto.ContextActionHotkey()
 
             if inGame:

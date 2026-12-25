@@ -29,7 +29,7 @@ from automaton_gui.screens.settings.schema.SharedSettings import (
     AutomatonControlsTab,
     GameKeysTab,
     MacrosTab,
-    ModsToggleKeySetting,
+    ModsToggleSection,
     XxmiSettings,
 )
 
@@ -205,9 +205,8 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
                 [Gk("move_forward_key", "move_forward", "Move forward"), Gk("party_slot_2_key", "party_slot_2", "Party slot 2")],
                 [Gk("move_backward_key", "move_backward", "Move backward"), Gk("party_slot_3_key", "party_slot_3", "Party slot 3")],
                 [Gk("move_left_key", "move_left", "Move left"), Gk("party_slot_4_key", "party_slot_4", "Party slot 4")],
-                [Gk("move_right_key", "move_right", "Move right"), ModsToggleKeySetting(CONF, strings)],
+                [Gk("move_right_key", "move_right", "Move right"), Gk("jump_key", "jump", "Jump")],
                 [Gk("gadget_key", "gadget", "Gadget"), Gk("reset_camera_key", "reset_camera", "Reset camera")],
-                [Gk("jump_key", "jump", "Jump")],
             ),
             ImageSection(
                 "GameKeySettings",
@@ -218,6 +217,7 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
                     for lane, x in enumerate(MYRIAD_LANE_XS, start=1)
                 ),
             ),
+            ModsToggleSection(CONF, strings),
             columns=1,
         ),
         Tab(

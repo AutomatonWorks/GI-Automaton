@@ -4,15 +4,13 @@ from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.types.PixelDef import PixelDef
-from automaton_commons.utils.config.IniValidator import IniValidator
-from automaton_commons.utils.config.SettingsCache import SettingsCache
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.lifecycle.AppBootstrap import AppBootstrap
 from automaton_commons.utils.login.AccountSettings import AccountSettings
 from automaton_commons.utils.storage.FileHelper import FileHelper
-from gi_automaton.Constants import Ini
 from gi_automaton.myriad_melodies.App import Session
 from gi_automaton.myriad_melodies.Options import Options
+from gi_automaton.utils.hotkeys.Key import Key
 from yorha import GetKeySC, Hotkey, RequestStop, Sleep, TickCount, WinExist
 
 # Runs the bot (myriad_melodies/Bot.py) on its own threads; this side only gates it on the pause icon and stops it.
@@ -81,12 +79,10 @@ class MyriadMelodies:
     # The lane keys as scan codes, None when one is not a valid key or repeats another
     @classmethod
     def _ReadKeys(cls):
-        confFile = FileHelper.GetConfFileLocation()
         codes = []
         for index, default in enumerate(cls.DEFAULT_KEYS, start=1):
             name = f"myriad_key_{index}"
-            key = IniValidator.ValidateKey(SettingsCache.Read(confFile, Ini.Config.Section.GAME_KEYS, name, default))
-            code = GetKeySC(key) if isinstance(key, str) else 0
+            code = GetKeySC(Key.Get(name, default))
             if not code:
                 Logger.Log(f"Myriad Melodies: {name} is not a valid key.", LogLevel.ERROR)
                 return None
