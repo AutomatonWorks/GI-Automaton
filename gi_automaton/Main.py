@@ -18,7 +18,7 @@ import yorha
 from automaton_commons import LibCommon
 from automaton_commons.gui import ConfigPayloadCore
 from automaton_commons.gui.GuiBridge import GuiBridge
-from automaton_commons.gui.menus import MacroMenuCore, StageSelectCore
+from automaton_commons.gui.menus import AccountSelectorCore, MacroMenuCore, StageSelectCore
 from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n import Locale as LocaleModule
 from automaton_commons.i18n.Locale import Locale
@@ -45,6 +45,7 @@ from automaton_commons.utils.storage import FileHelper as FileHelperModule
 from automaton_commons.utils.storage.FileHelper import FileHelper
 from automaton_commons.utils.updates import AppVersion
 from gi_automaton import Constants
+from gi_automaton.gui.AccountDetails import AccountDetails
 from gi_automaton.gui.ConfigPayload import AccountForm, ConfigBlock
 from gi_automaton.gui.MacroMenu import MacroMenu
 from gi_automaton.gui.StageSelectLogic import StageSelectHooks
@@ -100,6 +101,7 @@ def AssignHosts() -> None:
     ConfigPayloadCore.StageTypeDatabase = StageTypeDatabase
     ConfigPayloadCore.Lock = Lock
     MacroMenuCore.configBlock = ConfigBlock
+    AccountSelectorCore.AccountDetails = AccountDetails
     StageSelectCore.State = State
     StageSelectCore.StageSelectHooks = StageSelectHooks
     StageSelectCore.StageDatabase = StageDatabase
