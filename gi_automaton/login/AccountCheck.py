@@ -1,8 +1,10 @@
+import os
 import re
 
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.login.AccountCheckCore import AccountCheckCore
+from automaton_commons.utils.login.LastLogin import SavedLogin
 from gi_automaton.login.LoginManager import LoginManager
 from gi_automaton.suites.LauncherSuites import LauncherSuites
 from gi_automaton.types.LaunchOption import LaunchOption
@@ -29,3 +31,16 @@ class AccountCheck(AccountCheckCore):
         Resolution.QHD: [2964, 1404, 3250, 1437, -120],
         Resolution.WQXGA: [2964, 1564, 3250, 1597, -120],
     })
+
+    UID_FILE = r"~\AppData\LocalLow\miHoYo\Genshin Impact\UidInfo.txt"
+
+    # The game writes the file at every login.
+    @classmethod
+    def GameLogin(cls) -> SavedLogin | None:
+        path = os.path.expanduser(cls.UID_FILE)
+        try:
+            with open(path, encoding="utf-8", errors="replace") as file:
+                uid = file.read().strip()
+            return SavedLogin(uid, os.path.getmtime(path)) if re.fullmatch(r"\d{9,10}", uid) else None
+        except FileNotFoundError:
+            return None

@@ -283,6 +283,7 @@ def Startup() -> None:
     CalendarUpdate.Start()
     try:
         AppBootstrap.Run({
+            "savFile": True,
             "modsId": "GIMI",
             "afterTimers": RegisterGameTimers,
         })

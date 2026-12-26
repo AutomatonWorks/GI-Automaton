@@ -275,4 +275,16 @@ ACCOUNTS = IniFile(
     ],
 )
 
-FILES = {"conf": CONF, "accounts": ACCOUNTS}
+SAV = IniFile(
+    version=1,
+    header="## Saved state for {app}",
+    sections=[
+        Section("State", [
+            # the last UID seen in game, and when
+            Key("lastUid", ""),
+            Key("lastUidAt", ""),
+        ]),
+    ],
+)
+
+FILES = {"conf": CONF, "accounts": ACCOUNTS, "sav": SAV}
