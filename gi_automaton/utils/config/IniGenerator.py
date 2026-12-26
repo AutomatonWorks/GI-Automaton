@@ -284,6 +284,8 @@ SAV = IniFile(
             Key("lastUid", ""),
             Key("lastUidAt", ""),
         ]),
+        # when each account was last in game, for the account switcher
+        Section("Account", [Key("lastUsedAt", "")], repeated=True),
     ],
 )
 
