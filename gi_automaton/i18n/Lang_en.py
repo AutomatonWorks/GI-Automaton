@@ -61,9 +61,11 @@ class Lang_en:
         "gui.launch.subtitle": "Click a button to select a launch mode",
         "gui.launch.section_account": "Account",
         "gui.launch.section_modes": "Launch mode",
+        "gui.launch.account": "Account",
 
         "gui.macro.title": "Genshin Automaton | Macro menu",
         "gui.macro.heading": "Macro menu",
+        "gui.macro.account_switcher": "Account switcher",
         "gui.macro.help_button": "HELP",
         "gui.macro.help.window_title": "Help",
         "gui.macro.help.title": "Genshin - Macro Interface Help",

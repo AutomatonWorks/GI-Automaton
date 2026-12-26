@@ -38,6 +38,8 @@ def _Suites():
 
 
 class MacroMenu(MacroMenuCore):
+    PresetRow = True
+
     # Item fields are described in MacroMenuCore; gui true = the macro opens an interactive GUI,
     # so it can't run unattended from the web remote.
     @classmethod
