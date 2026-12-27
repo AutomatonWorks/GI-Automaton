@@ -5,6 +5,9 @@ from pathlib import Path
 
 # The fishing templates load through QtGui, which needs no display this way
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# offscreen Qt finds no fonts by itself, and its stand-in glyphs are three times too wide
+if os.name == "nt":
+    os.environ.setdefault("QT_QPA_FONTDIR", os.path.join(os.environ["WINDIR"], "Fonts"))
 
 import gi_automaton  # noqa: F401
 from automaton_gui.preview.Testing import destroyLeftoverWindows, fakeDpapiOffWindows, pytest_sessionfinish, qapp
