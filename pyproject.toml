@@ -31,6 +31,7 @@ gi_automaton = ["VERSION", ".img/*"]
 dev = [
     "complexipy>=9.0.0",
     "pytest>=8",
+    "pytest-xdist>=3.8",
     "ruff>=0.8",
     # builds the exe: python -m automaton_commons.tools.Compiler
     "pyinstaller>=6.11",
@@ -39,7 +40,7 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tests"]
-addopts = "--import-mode=importlib"
+addopts = "--import-mode=importlib -n auto"
 
 [tool.ruff]
 line-length = 120
