@@ -1,5 +1,5 @@
-import os
 import re
+import winreg
 
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.types.PixelDef import PixelDef
@@ -32,15 +32,19 @@ class AccountCheck(AccountCheckCore):
         Resolution.WQXGA: [2964, 1564, 3250, 1597, -120],
     })
 
-    UID_FILE = r"~\AppData\LocalLow\miHoYo\Genshin Impact\UidInfo.txt"
+    PREFS_KEY = r"Software\miHoYo\Genshin Impact"
+    LAST_UID = "__LastUid___h"
 
-    # The game writes the file at every login.
+    # Not the game's UidInfo.txt: it keeps the first login of a session and misses later account switches.
     @classmethod
     def GameLogin(cls) -> SavedLogin | None:
-        path = os.path.expanduser(cls.UID_FILE)
         try:
-            with open(path, encoding="utf-8", errors="replace") as file:
-                uid = file.read().strip()
-            return SavedLogin(uid, os.path.getmtime(path)) if re.fullmatch(r"\d{9,10}", uid) else None
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, cls.PREFS_KEY) as key:
+                for index in range(winreg.QueryInfoKey(key)[1]):
+                    name, value, _kind = winreg.EnumValue(key, index)
+                    if name.startswith(cls.LAST_UID):
+                        uid = value.rstrip(b"\0").decode("ascii", "replace")
+                        return SavedLogin(uid) if re.fullmatch(r"\d{9,10}", uid) else None
         except FileNotFoundError:
-            return None
+            pass
+        return None
