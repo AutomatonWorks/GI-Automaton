@@ -32,12 +32,20 @@ def Apply(unlockerPath: str) -> None:
     except (UnicodeError, ValueError) as e:
         Logger.Log(f"FPS Unlocker config unreadable, launch display options not applied: {e}", LogLevel.WARN)
         return
-    patched = Patched(config, LaunchDisplay.Resolution(), LaunchDisplay.Borderless(), LaunchDisplay.TargetMonitor())
+    resolution = LaunchDisplay.Resolution() or _FittingCustomRes(config)
+    patched = Patched(config, resolution, LaunchDisplay.Borderless(), LaunchDisplay.TargetMonitor())
     if patched == config:
         return
     with open(path, "w", encoding="utf-8-sig" if hasBom else "utf-8", newline="") as file:
         json.dump(patched, file, indent=JSON_INDENT, ensure_ascii=False)
     Logger.Log("Wrote the launch display options into the FPS Unlocker config", LogLevel.DEBUG)
+
+
+# The unlocker keeps the last resolution written here, and the monitor may be smaller by now.
+def _FittingCustomRes(config: dict) -> tuple[int, int] | None:
+    if not config.get("UseCustomRes"):
+        return None
+    return LaunchDisplay.Fitting((config["CustomResX"], config["CustomResY"]))
 
 
 # The config with the launch settings that are set written over it; a setting left empty keeps the file's value.

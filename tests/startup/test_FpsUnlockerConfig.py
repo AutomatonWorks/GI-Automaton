@@ -42,3 +42,16 @@ def test_ApplyKeepsTheBomAndOtherKeys(tmp_path, monkeypatch):
     assert written["PopupWindow"] is True
     assert written["MonitorNum"] == 1
     assert written["FPSTarget"] == 226
+
+
+def test_AnOldCustomResIsMadeToFitTheMonitor(tmp_path, monkeypatch):
+    config = tmp_path / FpsUnlockerConfig.CONFIG_NAME
+    config.write_text(json.dumps({**USER_CONFIG, "UseCustomRes": True, "CustomResX": 3440, "CustomResY": 1440}), encoding="utf-8")
+    monkeypatch.setattr(LaunchDisplay, "Resolution", classmethod(lambda cls: None))
+    monkeypatch.setattr(LaunchDisplay, "Fitting", classmethod(lambda cls, size: (min(size[0], 1920), min(size[1], 1080))))
+    monkeypatch.setattr(LaunchDisplay, "Borderless", classmethod(lambda cls: False))
+    monkeypatch.setattr(LaunchDisplay, "TargetMonitor", classmethod(lambda cls: 0))
+
+    FpsUnlockerConfig.Apply(str(tmp_path / "unlockfps_nc.exe"))
+
+    assert json.loads(config.read_text(encoding="utf-8")) == {**USER_CONFIG, "UseCustomRes": True}
