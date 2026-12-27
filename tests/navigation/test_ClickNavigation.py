@@ -19,7 +19,9 @@ def _Recorder(calls, name, result=True):
 def _QuietOverlay(monkeypatch, module):
     monkeypatch.setattr(module.StatusOverlay, "Step", lambda text: None)
     monkeypatch.setattr(module.Locale, "Get", lambda key: key)
+    monkeypatch.setattr(module.Logger, "Log", lambda *args: None)
     monkeypatch.setattr(module.GlobalReport, "Add", lambda text: None)
+    monkeypatch.setattr(module.GlobalReport, "AddFailed", lambda name, detail: None)
 
 
 def test_MailOpensTheMailboxThenClaimsOnceTheButtonShows(monkeypatch):
@@ -41,6 +43,7 @@ def test_MailSkipsTheClaimWhenTheButtonNeverShows(monkeypatch):
     calls = []
     _QuietOverlay(monkeypatch, MailModule)
     monkeypatch.setattr(Mail, "_CheckMail", classmethod(lambda cls: True))
+    monkeypatch.setattr(Mail.MAIL_EX, "Wait", lambda *args: True)
     monkeypatch.setattr(MailModule, "ClickUntil", _Recorder(calls, "until", False))
     monkeypatch.setattr(MailModule, "Click", _Recorder(calls, "click"))
     monkeypatch.setattr(MailModule, "BackToScreen", _Recorder(calls, "back"))
@@ -55,6 +58,7 @@ def test_MailDoesNotLookForTheEntryWhenThePaimonMenuNeverOpens(monkeypatch):
         def Wait(self, *args):
             return True
 
+    _QuietOverlay(monkeypatch, MailModule)
     monkeypatch.setattr(MailModule, "IsInScreen", lambda pixels, delay: True)
     monkeypatch.setattr(MailModule.Game.UI, "PAIMON_ICON_EX", Lit())
     monkeypatch.setattr(MailModule, "SendKeyUntil", lambda *args: False)

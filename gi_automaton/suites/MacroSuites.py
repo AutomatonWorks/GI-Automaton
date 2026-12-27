@@ -133,7 +133,7 @@ class MacroSuites:
         elif Lock.IsLocked(Lock.MILIASTRA_DAILY):
             GlobalReport.Add(Report.MILIASTRA_DAILIES + Report.DONE)
         else:
-            GlobalReport.Add(Report.MILIASTRA_DAILIES + Report.FAILED)
+            GlobalReport.AddFailed(Report.MILIASTRA_DAILIES)
         if extraWasFree and Lock.IsLocked(Lock.MILIASTRA_EXTRA):
             GlobalReport.Add(Report.MILIASTRA_EXTRA + Report.DONE)
         if rounds > 0:
@@ -192,7 +192,10 @@ class MacroSuites:
         GlobalReport.Clear()
         StatusOverlay.Step(Locale.Get("step.katherine"))
         kathDone = cls.ClaimKath()
-        GlobalReport.Add(Report.KATH + (Report.DONE if kathDone else Report.FAILED))
+        if kathDone:
+            GlobalReport.Add(Report.KATH + Report.DONE)
+        else:
+            GlobalReport.AddFailed(Report.KATH)
         if kathDone:
             StatusOverlay.Step(Locale.Get("step.battle_pass"))
             BattlePass.ClaimBattlePass()
@@ -214,7 +217,10 @@ class MacroSuites:
         GlobalReport.Clear()
         StatusOverlay.Step(Locale.Get("step.katherine"))
         kathDone = cls.ClaimKath()
-        GlobalReport.Add(Report.KATH + (Report.DONE if kathDone else Report.FAILED))
+        if kathDone:
+            GlobalReport.Add(Report.KATH + Report.DONE)
+        else:
+            GlobalReport.AddFailed(Report.KATH)
         if kathDone:
             StatusOverlay.Step(Locale.Get("step.battle_pass"))
             BattlePass.ClaimBattlePass()

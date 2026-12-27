@@ -74,7 +74,7 @@ class Dailies:
     def _ReportUnreachedStops(cls, stops):
         for stop in stops:
             if stop.place not in cls.reachedPlaces:
-                GlobalReport.Add(cls.ReportOf(stop.place) + Report.FAILED + Locale.Get("dailies.not_reached"))
+                GlobalReport.AddFailed(cls.ReportOf(stop.place), Locale.Get("dailies.not_reached"))
 
     @classmethod
     def IsPlaceLocked(cls, place):
@@ -97,7 +97,7 @@ class Dailies:
         cls.reachedPlaces["CraftingBench"] = True
         StatusOverlay.Step(Locale.Get("dailies.step_crafting_resin"))
         if not CraftingBench.OpenCraftingBench():
-            GlobalReport.Add(Report.RESIN + Report.FAILED)
+            GlobalReport.AddFailed(Report.RESIN)
             return False
         return CraftingBench.DoDailyCraft()
 
@@ -106,7 +106,10 @@ class Dailies:
         cls.reachedPlaces["Kath"] = True
         StatusOverlay.Step(Locale.Get("step.katherine"))
         done = Katherine.OpenKath() and Katherine.DoKath()
-        GlobalReport.Add(Report.KATH + (Report.DONE if done else Report.FAILED))
+        if done:
+            GlobalReport.Add(Report.KATH + Report.DONE)
+        else:
+            GlobalReport.AddFailed(Report.KATH)
         return done
 
     @classmethod
@@ -114,5 +117,8 @@ class Dailies:
         cls.reachedPlaces["Forge"] = True
         StatusOverlay.Step(Locale.Get("step.forge"))
         done = Forge.OpenForge() and Forge.DoForge()
-        GlobalReport.Add(Report.FORGE + (Report.DONE if done else Report.FAILED))
+        if done:
+            GlobalReport.Add(Report.FORGE + Report.DONE)
+        else:
+            GlobalReport.AddFailed(Report.FORGE)
         return done

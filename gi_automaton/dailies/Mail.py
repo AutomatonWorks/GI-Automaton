@@ -30,16 +30,25 @@ class Mail:
     def _CheckMail(cls):
         Logger.Log("+++ CheckMail Start", LogLevel.DEBUG)
 
-        if IsInScreen(Game.UI.IN_GAME, 500) and Game.UI.PAIMON_ICON_EX.Wait(50, 0, LoggerModule.LOG_WAIT):
+        if not IsInScreen(Game.UI.IN_GAME, 500):
+            return cls._ReportFailed("report.game_not_shown")
+        if Game.UI.PAIMON_ICON_EX.Wait(50, 0, LoggerModule.LOG_WAIT):
             # Open Paimon Menu
             if not SendKeyUntil("esc", Game.PaimonMenu.RETURN_ICON, UI_TIMEOUT_MS, 2):
-                return False
+                return cls._ReportFailed("report.screen_not_opened")
 
             if cls.MAIL_EX.Wait(700, 0, LoggerModule.LOG_WAIT):
                 return True
             else:
                 Back.Once()
-                return False
+        GlobalReport.Add(Report.MAIL + Report.NOTHING)
+        return False
+
+    @staticmethod
+    def _ReportFailed(reason: str) -> bool:
+        Logger.Log("Mail not claimed: " + Locale.Get(reason), LogLevel.ERROR)
+        GlobalReport.AddFailed(Report.MAIL, Locale.Get(reason))
+        return False
 
     @classmethod
     def ClaimAllMail(cls):
@@ -52,7 +61,10 @@ class Mail:
             if ClickUntil(cls.MAIL_EX, cls.CLAIM_ALL, MAILBOX_RETRY_MS, timeout=MAILBOX_OPEN_MS, raiseOnTimeout=False):
                 Click(cls.CLAIM_ALL, 300)
                 GlobalReport.Add(Report.MAIL + Report.DONE)
+            elif cls.MAIL_EX.Wait(50, 0, LoggerModule.LOG_WAIT):
+                # the mark is still there: the mailbox never opened
+                cls._ReportFailed("report.screen_not_opened")
+            else:
+                GlobalReport.Add(Report.MAIL + Report.NOTHING)
             StatusOverlay.Step(Locale.Get("step.back_to_game"))
             BackToScreen(Game.UI.IN_GAME, 10, 500, 300)
-        else:
-            GlobalReport.Add(Report.MAIL + Report.NOTHING)

@@ -14,5 +14,9 @@ class Report(ReportCore):
     DAILIES_MILIASTRA = "\n" + ReportCore.comboMacroPrefix + "Do dailies and Miliastra"
     MILIASTRA_COMBO = "\n" + ReportCore.comboMacroPrefix + "Miliastra Combo"
 
+    # `name` is one of the lines above; a failed item is drawn in red, plain text is not
+    def AddFailed(self, name: str, detail: str = "") -> None:
+        self.AddItem("failed", name.removeprefix(ReportCore.listPrefix), detail)
+
 
 GlobalReport = Report()

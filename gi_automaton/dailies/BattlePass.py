@@ -51,6 +51,8 @@ class BattlePass:
         StatusOverlay.Step(Locale.Get("battlepass.step_checking"))
 
         if not IsInScreen(Game.UI.IN_GAME, 20000):
+            Logger.Log("BP: The game screen did not show up, not checked", LogLevel.ERROR)
+            GlobalReport.AddFailed(Report.BATTLEPASS, Locale.Get("report.game_not_shown"))
             return
         # Check if there's a red dot on the battlepass icon
         if not Game.BattlePassEXChecker():
@@ -65,7 +67,10 @@ class BattlePass:
             cls._ClaimOpenPass()
         StatusOverlay.Step(Locale.Get("step.back_to_game"))
         BackToScreen(Game.UI.IN_GAME, 10, 500, 250)
-        GlobalReport.Add(Report.BATTLEPASS + (Report.DONE if opened else Report.FAILED))
+        if opened:
+            GlobalReport.Add(Report.BATTLEPASS + Report.DONE)
+        else:
+            GlobalReport.AddFailed(Report.BATTLEPASS, Locale.Get("report.screen_not_opened"))
 
     @classmethod
     def _ClaimOpenPass(cls):
