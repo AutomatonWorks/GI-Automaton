@@ -108,7 +108,6 @@ class NavigationMenu:
             "sections": SectionsJson(cls.Sections(_Teleportation().CurrentLobby())),
             "title": Locale.Get("gui.navigation.title"),
             "heading": Locale.Get("gui.navigation.heading"),
-            "help": False,
             "which": "navigation",
             "config": ConfigBlock(),
         }
