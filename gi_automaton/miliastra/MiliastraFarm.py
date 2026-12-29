@@ -45,7 +45,6 @@ class MiliastraFarm(Miliastra):
             startedRuns += 1
             if attempts > 1:
                 Logger.Log(f"Miliastra Popular stage Farm iteration {index}", LogLevel.INFO)
-            # Stage actions
             StatusOverlay.Step(Locale.Get("miliastra.step_popular_run_playing").format(index=index, attempts=attempts))
             stage.DoActions()
             cls.ReturnToLobby()
@@ -158,14 +157,13 @@ class MiliastraFarm(Miliastra):
             stageStarted = cls.StartMWStage()
             index = 0
             failedStarts = 0
-            while failedStarts < MAX_FAILED_STARTS:
+            while stageStarted or (failedStarts < MAX_FAILED_STARTS):
                 Checkpoint()
                 if stageStarted:
                     failedStarts = 0
                     index += 1
                     StatusOverlay.Step(Locale.Get("miliastra.step_farming_run").format(index=index))
                     Logger.Log(f"Miliastra Auto Farm iteration {index}", LogLevel.INFO)
-                    # Stage actions
                     XPFarmAuto.DoActions()
                     counter += 1
                     cls.ReturnToLobby()

@@ -24,7 +24,7 @@ class SumeruDesertPyramid:
 
     @classmethod
     def Teleport(cls):
-        OpenByKey(MapNavigation.MAP_KEY, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
+        OpenByKey(Key.Map, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
         ZoomOut()
         MapNavigation.OpenMapMenu()
         MapNavigation.ClickOnMapMenuOption(Nation.SUMERU)

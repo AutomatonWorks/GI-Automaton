@@ -2,6 +2,7 @@ import numpy as np
 
 from automaton_commons.screen.capture.ScreenSnapshot import ScreenSnapshot
 from automaton_commons.screen.input.GameInput import MouseClick
+from gi_automaton.ui_navigation.keyhints.LongestRun import LongestRun
 
 
 class _Point:
@@ -62,20 +63,7 @@ class SlidingButtonKeys:
         for fill in self.fills:
             bgr = np.array([fill & 0xFF, (fill >> 8) & 0xFF, (fill >> 16) & 0xFF], dtype=np.int16)
             matches |= np.all(np.abs(pixels - bgr) <= self.FILL_VARIATION, axis=1)
-        start, end = self._LongestRun(matches)
+        start, end = LongestRun(matches)
         if (end - start) < self.MIN_RUN:
             return None
         return top + ((start + end - 1) // 2)
-
-    @staticmethod
-    def _LongestRun(mask: np.ndarray) -> tuple[int, int]:
-        best = (0, 0)
-        start = None
-        for index, on in enumerate(list(mask) + [False]):
-            if on and (start is None):
-                start = index
-            elif (not on) and (start is not None):
-                if (index - start) > (best[1] - best[0]):
-                    best = (start, index)
-                start = None
-        return best

@@ -132,6 +132,46 @@ def test_FarmExperienceGivesUpWhenTheStageNeverStarts(monkeypatch):
     assert len(starts) == 1 + FarmModule.MAX_FAILED_STARTS
 
 
+def test_FarmExperiencePlaysAStageThatStartsAtTheLastTry(monkeypatch):
+    starts = iter([False] * FarmModule.MAX_FAILED_STARTS + [True] + [False] * (1 + FarmModule.MAX_FAILED_STARTS))
+    played = []
+    _Quiet(monkeypatch, FarmModule)
+    monkeypatch.setattr(FarmModule, "IsInScreen", lambda *args: True)
+    monkeypatch.setattr(FarmModule, "Checkpoint", lambda: None)
+    monkeypatch.setattr(FarmModule, "BackToScreen", lambda *args: True)
+    monkeypatch.setattr(FarmModule.Lock, "IsLocked", lambda lock: False)
+    monkeypatch.setattr(FarmModule.XPFarmAuto, "DoActions", lambda: played.append(1))
+    for name in ("IsExpFarmOver", "OpenRoom", "CreateRoom", "ReturnToLobby", "ResetLastAchievements"):
+        monkeypatch.setattr(Farm, name, classmethod(lambda cls, *args: False))
+    monkeypatch.setattr(Farm, "StartMWStage", classmethod(lambda cls: next(starts)))
+
+    assert Farm.FarmExperience() == 1
+    assert len(played) == 1
+
+
+@pytest.mark.parametrize("cleared", [True, False])
+def test_QuickStartOnlyCountsWhenTheStartButtonWentAway(monkeypatch, cleared):
+    _Quiet(monkeypatch, MiliastraModule)
+    monkeypatch.setattr(Miliastra, "OpenPopularStageByGuid", classmethod(lambda cls, *args: True))
+    monkeypatch.setattr(Miliastra, "ClickWhileShown", classmethod(lambda cls, *args: cleared))
+    assert Miliastra.QuickStartGame(1) is cleared
+
+
+def test_ALevelUpScreenThatNeverClosesEndsTheWait(monkeypatch):
+    clock = [0]
+    clicks = []
+
+    def Click(*args):
+        clicks.append(1)
+        clock[0] += 600
+
+    monkeypatch.setattr(MiliastraModule, "TickCount", lambda: clock[0])
+    monkeypatch.setattr(MiliastraModule, "Click", Click)
+    monkeypatch.setattr(Miliastra, "IsLevelUpScreen", classmethod(lambda cls: True))
+    assert Miliastra.WaitDismissingLevelUp(_Always(None), 3000) is False
+    assert len(clicks) > MiliastraModule.MAX_LEVEL_UPS
+
+
 def test_ClaimMissionsStopAtTheCapWhenTheDotNeverClears(monkeypatch):
     clicks = []
     _Quiet(monkeypatch, RewardsModule)

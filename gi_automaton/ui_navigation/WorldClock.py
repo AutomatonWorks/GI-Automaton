@@ -100,7 +100,7 @@ class WorldClock:
             return False
         Click(cls.CONFIRM_BUTTON)
         if not cls._WaitSkip():
-            Logger.Log("WorldClock: the close button never came back after the time skip.", LogLevel.ERROR)
+            Logger.Log("WorldClock: the time skip was not seen to end.", LogLevel.ERROR)
             return False
         Logger.Log("WorldClock: time skipped.", LogLevel.INFO)
         return cls._BackToWorld()
@@ -178,8 +178,10 @@ class WorldClock:
     def _WaitSkip(cls):
         StatusOverlay.Step(Locale.Get("step.world_clock_waiting"))
         deadline = TickCount() + cls.SCREEN_TIMEOUT_MS
-        while Back.NORMAL.Wait(cls.CHECK_ONCE_MS, 0, False) and (TickCount() < deadline):
-            pass
+        while Back.NORMAL.Wait(cls.CHECK_ONCE_MS, 0, False):
+            if TickCount() >= deadline:
+                Logger.Log("WorldClock: the close button never hid, so the time did not start to turn.", LogLevel.ERROR)
+                return False
         return Back.NORMAL.Wait(cls.SKIP_TIMEOUT_MS, 0, LoggerModule.LOG_WAIT)
 
     @staticmethod

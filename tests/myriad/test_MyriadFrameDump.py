@@ -7,11 +7,11 @@ from MyriadFakes import GEOMETRY, FakeCapture, FakeKeys, FakeNote, MakeOptions, 
 from gi_automaton.myriad_melodies.Bot import RhythmBot
 
 
-def _RunOneTap(dumpDir) -> FakeKeys:
+def _RunOneTap(options) -> FakeKeys:
     keys = FakeKeys()
     capture = FakeCapture()
     errors: list[BaseException] = []
-    bot = RhythmBot(MakeOptions(frameDumpDir=str(dumpDir)), GEOMETRY, keys, capture,
+    bot = RhythmBot(options, GEOMETRY, keys, capture,
                     lambda level, text: None, errors.append)
     bot.Start()
     try:
@@ -26,7 +26,7 @@ def _RunOneTap(dumpDir) -> FakeKeys:
 
 
 def test_ClosingTheGateWritesWhatTheBotSawAndDid(tmp_path):
-    _RunOneTap(tmp_path)
+    _RunOneTap(MakeOptions(frameDumpDir=str(tmp_path)))
     dumps = list(tmp_path.glob("myriad_dump_*.npz"))
     assert len(dumps) == 1
     with np.load(dumps[0]) as dump:
@@ -44,12 +44,5 @@ def test_ClosingTheGateWritesWhatTheBotSawAndDid(tmp_path):
 
 def test_NoDumpWithoutTheOption(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    keys = FakeKeys()
-    capture = FakeCapture()
-    bot = RhythmBot(MakeOptions(), GEOMETRY, keys, capture, lambda level, text: None, lambda exc: None)
-    bot.Start()
-    bot.SetGate(True)
-    time.sleep(0.2)
-    bot.SetGate(False)
-    bot.Stop()
+    _RunOneTap(MakeOptions())
     assert list(tmp_path.rglob("*.npz")) == []

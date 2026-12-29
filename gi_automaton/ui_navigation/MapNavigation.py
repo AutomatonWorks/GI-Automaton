@@ -18,7 +18,6 @@ MENU_GONE_MS = 2000
 
 
 class MapNavigation:
-    MAP_KEY = "m"
 
     # Bottom left icon of any map (Star, House, Teapot etc.)
     MAP_ICON = PixelDef("0xECE5D8", Position.R, AspectRatio.U, "MapNavigation.MAP_ICON", {

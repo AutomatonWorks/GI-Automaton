@@ -35,6 +35,8 @@ from yorha.vision.PixelGroup import AllOf, AnyOf
 # How long a button gets to clear after a click before it is clicked again, and the cap on the whole retry
 BUTTON_CLEAR_MS = 3000
 BUTTON_RETRY_CAP_MS = 10000
+# Level up screens dismissed in one wait: one that never closes must not hold it forever
+MAX_LEVEL_UPS = 10
 # The room panel gets this long to draw before it is clicked; it has no anchor to wait for
 ROOM_PANEL_SETTLE_MS = 800
 # The collection page: how long each click waits for it, and how long it has to load
@@ -264,7 +266,7 @@ class Miliastra:
         try:
             # TP to public lobby
             if IsInScreen(AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT), 500):
-                OpenByKey(MapNavigation.MAP_KEY, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
+                OpenByKey(Key.Map, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
             if IsInScreen(MapNavigation.MAP_ICON, 1000):
                 MapNavigation.OpenMapMenu()
                 MapNavigation.ClickOnMapMenuOption(Nation.MW_LOBBY)
@@ -325,15 +327,14 @@ class Miliastra:
             Logger.Log(str(err), LogLevel.WARN)
             return False
 
-    # True only when START_GAME was pressed.
+    # True only when START_GAME was pressed and went away.
     @classmethod
     def QuickStartGame(cls, GUID):
         Logger.Log("+=+=+ Quick starting MW stage +=+=+", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("miliastra.step_quick_start"))
         if not cls.OpenPopularStageByGuid(GUID, 1000, 400):
             return False
-        cls.ClickWhileShown(cls.Room.START_GAME, 50)
-        return True
+        return cls.ClickWhileShown(cls.Room.START_GAME, 50)
 
     @classmethod
     def CreateRoom(cls, GUID):
@@ -404,13 +405,16 @@ class Miliastra:
     @classmethod
     def WaitDismissingLevelUp(cls, pixel, delay):
         deadline = TickCount() + delay
+        levelUps = 0
         while TickCount() < deadline:
             if pixel.Wait(200, 0, LoggerModule.LOG_WAIT):
                 return True
             if cls.IsLevelUpScreen():
                 Logger.Log("Wonderland level up screen detected, dismissing it", LogLevel.INFO)
                 Click(cls.LevelUp.BLANK_AREA, 600)
-                deadline = TickCount() + delay
+                levelUps += 1
+                if levelUps <= MAX_LEVEL_UPS:
+                    deadline = TickCount() + delay
         return False
 
     @classmethod

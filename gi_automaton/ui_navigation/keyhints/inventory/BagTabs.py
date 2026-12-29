@@ -72,8 +72,4 @@ class BagTabMarker:
         self.tabs = tabs
 
     def IsOnScreen(self):
-        selected = BagTabs.Selected()
-        for tab in self.tabs:
-            if tab == selected:
-                return True
-        return False
+        return BagTabs.Selected() in self.tabs

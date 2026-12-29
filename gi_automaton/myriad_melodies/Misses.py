@@ -12,8 +12,6 @@ class MissPlan:
         self._count = count
         self._extra = extra
         self._rng = rng or random.Random()
-        self._left = 0
-        self._untilNext = 0
         self.Reset()
 
     def Reset(self) -> None:

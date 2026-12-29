@@ -198,25 +198,29 @@ class MacroSuites:
             return False
         return Forge.DoForge()
 
+    # Katheryne, then battle pass and mail. False when Katheryne failed: nothing after her is claimed then.
+    @classmethod
+    def _ClaimDailies(cls) -> bool:
+        from gi_automaton.dailies.BattlePass import BattlePass
+        from gi_automaton.dailies.Mail import Mail
+
+        StatusOverlay.Step(Locale.Get("step.katherine"))
+        if not cls.ClaimKath():
+            GlobalReport.AddFailed(Report.KATH)
+            return False
+        GlobalReport.Add(Report.KATH + Report.DONE)
+        StatusOverlay.Step(Locale.Get("step.battle_pass"))
+        BattlePass.ClaimBattlePass()
+        StatusOverlay.Step(Locale.Get("step.mail"))
+        Mail.ClaimAllMail()
+        return True
+
     # Katheryne, then battle pass and mail, from anywhere in the open world.
     # Use from anywhere after completing dailies. Will tp to the configured Kath.
     @classmethod
     def DoDailies(cls):
-        from gi_automaton.dailies.BattlePass import BattlePass
-        from gi_automaton.dailies.Mail import Mail
-
         GlobalReport.Clear()
-        StatusOverlay.Step(Locale.Get("step.katherine"))
-        kathDone = cls.ClaimKath()
-        if kathDone:
-            GlobalReport.Add(Report.KATH + Report.DONE)
-        else:
-            GlobalReport.AddFailed(Report.KATH)
-        if kathDone:
-            StatusOverlay.Step(Locale.Get("step.battle_pass"))
-            BattlePass.ClaimBattlePass()
-            StatusOverlay.Step(Locale.Get("step.mail"))
-            Mail.ClaimAllMail()
+        cls._ClaimDailies()
         GlobalReport.Add(Report.DAILIES_ONLY)
         GlobalReport.EndReport()
 
@@ -224,25 +228,12 @@ class MacroSuites:
     # Use from anywhere after completing dailies. Will tp to the configured Kath.
     @classmethod
     def DoDailiesMiliastra(cls):
-        from gi_automaton.dailies.BattlePass import BattlePass
-        from gi_automaton.dailies.Mail import Mail
         from gi_automaton.miliastra.Miliastra import Miliastra
         from gi_automaton.miliastra.MiliastraFarm import MiliastraFarm
         from gi_automaton.miliastra.MiliastraRewards import MiliastraRewards
 
         GlobalReport.Clear()
-        StatusOverlay.Step(Locale.Get("step.katherine"))
-        kathDone = cls.ClaimKath()
-        if kathDone:
-            GlobalReport.Add(Report.KATH + Report.DONE)
-        else:
-            GlobalReport.AddFailed(Report.KATH)
-        if kathDone:
-            StatusOverlay.Step(Locale.Get("step.battle_pass"))
-            BattlePass.ClaimBattlePass()
-            StatusOverlay.Step(Locale.Get("step.mail"))
-            Mail.ClaimAllMail()
-
+        if cls._ClaimDailies():
             if Lock.IsLocked(Lock.MILIASTRA_DAILY):
                 Logger.Log("Dailies are locked, not entering Miliastra", LogLevel.DEBUG)
                 GlobalReport.Add(Report.MILIASTRA_SKIPPED + Locale.Get("report.miliastra_skipped_dailies"))

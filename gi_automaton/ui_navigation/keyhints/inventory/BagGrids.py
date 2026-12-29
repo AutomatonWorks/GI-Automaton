@@ -38,11 +38,7 @@ class BagGrids:
 
     @staticmethod
     def _TabsExcept(excluded):
-        tabs = []
-        for tab in range(1, BagTabs.COUNT + 1):
-            if tab != excluded:
-                tabs.append(tab)
-        return tabs
+        return [tab for tab in range(1, BagTabs.COUNT + 1) if tab != excluded]
 
     # Built after each settings save: the hint shows QoL keys.
     @classmethod
