@@ -71,13 +71,6 @@ def test_GeneralRoundTripsToConf(qapp, tmp_path):
 
 
 # ---- keybinds schema structure ----
-def test_KeybindsTabsAreTwoColumns(qapp, tmp_path):
-    editor = KeybindsEditor(tmp_path / "k.conf")
-    labels = [label for label, _ in editor._pages]
-    assert labels == ["Macros", "Automaton controls", "Game", "Miliastra", "QoL buttons"]
-    assert all(len(cols) == 2 for label, cols in editor._pages if label == "Macros")
-
-
 def _Columns(section):
     left = [row[0].key for row in section.rows]
     right = [row[1].key for row in section.rows if len(row) > 1]
@@ -86,6 +79,9 @@ def _Columns(section):
 
 def test_GameTabStacksMyriadBelowTheGameKeys(qapp, tmp_path):
     editor = KeybindsEditor(tmp_path / "k.conf")
+    labels = [label for label, _ in editor._pages]
+    assert labels == ["Macros", "Automaton controls", "Game", "Miliastra", "QoL buttons"]
+    assert len(_Page(editor, "Macros")) == 2
     [column] = _Page(editor, "Game")
     assert [sec.label for sec in column] == ["Genshin Impact keys", "Myriad Melodies", "Shared by all accounts"]
     assert _Columns(column[0]) == (
@@ -100,21 +96,17 @@ def test_GameTabStacksMyriadBelowTheGameKeys(qapp, tmp_path):
     assert Path(myriad.image).is_file()
 
 
-def test_MiliastraTabColumns(qapp, tmp_path):
-    editor = KeybindsEditor(tmp_path / "k.conf")
-    [[section]] = _Page(editor, "Miliastra")
+def test_MiliastraTabWritesItsOwnKeysApartFromTeyvat(qapp, tmp_path):
+    conf = tmp_path / "mw.conf"
+    editor = KeybindsEditor(conf)
+    [column] = _Page(editor, "Miliastra")
+    [section] = column
+    assert section.label == "Miliastra Wonderland keys"
     assert _Columns(section) == (
         ["mw_interact_key", "mw_room_key", "mw_party_slot_1_key", "mw_party_slot_2_key", "mw_party_slot_3_key",
          "mw_party_slot_4_key"],
         ["mw_gameplay_guide_key", "mw_current_lobby_key", "mw_pass_key", "mw_popular_key"],
     )
-
-
-def test_MiliastraTabWritesItsOwnKeysApartFromTeyvat(qapp, tmp_path):
-    conf = tmp_path / "mw.conf"
-    editor = KeybindsEditor(conf)
-    [column] = _Page(editor, "Miliastra")
-    assert [sec.label for sec in column] == ["Miliastra Wonderland keys"]
     editor._controls["GameKeySettings.mw_gameplay_guide_key"].SetValue("F2")
     editor.Save()
     assert IniRead(conf, "GameKeySettings", "mw_gameplay_guide_key") == "F2"
