@@ -1,0 +1,99 @@
+"""An account with Farm EXP off never farms Miliastra EXP, whatever its locks say, and keeps its other rewards."""
+
+import pytest
+
+from automaton_commons.utils.login.AccountSettings import AccountSettings
+from gi_automaton.miliastra.Miliastra import Miliastra
+from gi_automaton.miliastra.MiliastraFarm import MiliastraFarm
+from gi_automaton.miliastra.MiliastraRewards import MiliastraRewards
+from gi_automaton.suites import MacroSuites as SuitesModule
+from gi_automaton.utils.locks.Lock import Lock
+
+MacroSuites = SuitesModule.MacroSuites
+
+
+@pytest.fixture
+def world(monkeypatch):
+    state = {"settings": {}, "locked": set(), "calls": [], "report": [], "alerts": []}
+
+    def record(name, result=None):
+        return classmethod(lambda cls, *args: state["calls"].append(name) or result)
+
+    monkeypatch.setattr(AccountSettings, "Read", staticmethod(
+        lambda key, default="", account="": state["settings"].get(key, default)))
+    monkeypatch.setattr(Lock, "IsLocked", classmethod(lambda cls, id_: id_ in state["locked"]))
+    monkeypatch.setattr(Lock, "IsUnlocked", classmethod(lambda cls, id_: id_ not in state["locked"]))
+    monkeypatch.setattr(SuitesModule.Logger, "Log", lambda *args, **kwargs: None)
+    monkeypatch.setattr(SuitesModule.StatusOverlay, "Step", lambda text: None)
+    monkeypatch.setattr(SuitesModule.Locale, "Get", lambda key: key)
+    monkeypatch.setattr(SuitesModule.GuiBridge, "Alert", lambda text, *args: state["alerts"].append(text))
+    monkeypatch.setattr(SuitesModule.GlobalReport, "Add", lambda text: state["report"].append(text))
+    monkeypatch.setattr(SuitesModule.GlobalReport, "AddFailed", lambda text: state["report"].append(text))
+    monkeypatch.setattr(MiliastraFarm, "FarmRaimentCollection", record("raiment"))
+    monkeypatch.setattr(MiliastraFarm, "FarmExperience", record("exp", 3))
+    monkeypatch.setattr(MiliastraRewards, "ClaimOutfit", record("outfit"))
+    monkeypatch.setattr(MiliastraRewards, "ClaimPendingRewards", record("pending"))
+    monkeypatch.setattr(MiliastraRewards, "ClaimBattlePass", record("pass"))
+    monkeypatch.setattr(Miliastra, "LeaveMiliastra", record("leave"))
+    return state
+
+
+def test_ExpIsFarmedByDefault(world):
+    MacroSuites.MiliastraCombo(False)
+    assert world["calls"] == ["raiment", "outfit", "exp", "pass"]
+
+
+def test_TheComboKeepsTheDailiesAndRewardsWithExpOff(world):
+    world["settings"]["FarmMiliastraExp"] = "0"
+    MacroSuites.MiliastraCombo(False)
+    assert world["calls"] == ["raiment", "outfit", "pass"]
+    assert not any("Miliastra EXP" in line for line in world["report"])
+
+
+def test_TheComboStaysOutWithExpOffAndTheDailiesDone(world):
+    world["settings"]["FarmMiliastraExp"] = "0"
+    world["locked"] = {Lock.MILIASTRA_DAILY}
+    MacroSuites.MiliastraCombo(False)
+    assert world["calls"] == []
+    assert world["report"][0].endswith("report.miliastra_skipped_dailies")
+
+
+def test_TheComboStillFarmsWithTheDailiesDone(world):
+    world["locked"] = {Lock.MILIASTRA_DAILY}
+    MacroSuites.MiliastraCombo(False)
+    assert world["calls"] == ["pending", "exp", "pass"]
+
+
+def test_TheExpMacroSaysWhyItDoesNothing(world):
+    world["settings"]["FarmMiliastraExp"] = "0"
+    MacroSuites.OnlyMiliastraEXP()
+    assert world["calls"] == []
+    assert world["alerts"] == ["alert.miliastra_exp_off"]
+
+
+def test_TheExpMacroFarmsByDefault(world):
+    MacroSuites.OnlyMiliastraEXP()
+    assert world["calls"] == ["exp", "pass", "leave"]
+
+
+def _CappedFarm(monkeypatch, rounds):
+    def farm(cls):
+        Miliastra.levelCapped = True
+        return rounds
+
+    monkeypatch.setattr(Miliastra, "levelCapped", False)
+    monkeypatch.setattr(MiliastraFarm, "FarmExperience", classmethod(farm))
+
+
+def test_TheReportSaysTheLevelCapWasReached(world, monkeypatch):
+    _CappedFarm(monkeypatch, 0)
+    MacroSuites.MiliastraCombo(False)
+    expLines = [line for line in world["report"] if "Miliastra EXP" in line]
+    assert len(expLines) == 1
+    assert expLines[0].endswith("report.miliastra_level_cap")
+
+
+def test_TheExpMacroSaysTheLevelCapWasReached(world, monkeypatch):
+    _CappedFarm(monkeypatch, 0)
+    MacroSuites.OnlyMiliastraEXP()
+    assert world["alerts"] == ["alert.miliastra_level_cap"]

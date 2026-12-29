@@ -1,8 +1,10 @@
+import re
 import traceback
 
 from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, ClickUntil, ClickWhile, GridCell, SendKey, SendKeyUntil
+from automaton_commons.screen.capture.LibOCR import LibOCR
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.screen.input.GameInput import SendText
 from automaton_commons.screen.navigation.ScreenNav import (
@@ -38,6 +40,8 @@ ROOM_PANEL_SETTLE_MS = 800
 # The collection page: how long each click waits for it, and how long it has to load
 COLLECTION_RETRY_MS = 2000
 COLLECTION_OPEN_MS = 20000
+# How long the EXP ring of the level screen gets to finish drawing
+EXP_RING_MS = 1000
 
 
 class Miliastra:
@@ -228,6 +232,18 @@ class Miliastra:
             Resolution.FHD: [1293, 668, Offset.ONE.Neg()],
             Resolution.QHD: [1736, 890, Offset.ONE.Neg()],
         })
+        # At 96% of the EXP ring, dark until the EXP gets there
+        RING_END_EMPTY = PixelDef("0x0D0C10", Position.C, AspectRatio.U, "WonderlandLevel.RING_END_EMPTY", {
+            Resolution.FHD: [1240, 235, Offset.NONE],
+            Resolution.QHD: [1667, 314, Offset.NONE],
+        })
+        EXP_AREA = PixelDef("", Position.C, AspectRatio.U, "WonderlandLevel.EXP_AREA", {
+            Resolution.FHD: [1186, 602, 1374, 638, Offset.NONE],
+            Resolution.QHD: [1595, 803, 1845, 850, Offset.NONE],
+        })
+
+    # Whether the last look at the level screen found the account at the level cap
+    levelCapped = False
 
     # =======================================
     # Enter and leave MW
@@ -447,7 +463,7 @@ class Miliastra:
         return ClickUntil(checkbox, ticked, 1000, 30, 2000, raiseOnTimeout=False)
 
     @classmethod
-    def WeeklyExpLimitReached(cls, delay=20000):
+    def IsExpFarmOver(cls, delay=20000):
         Logger.Log("+=+=+ Checking if we reached weekly exp limit +=+=+", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("miliastra.step_weekly_limit"))
         if IsInScreen(Miliastra.PAIMON_ICON, 20000):
@@ -456,10 +472,30 @@ class Miliastra:
         if cls.WonderlandLevel.STAR.Wait(delay, 0, LoggerModule.LOG_WAIT):
             limitReached = cls.IsWeeklyLimitShown()
             Logger.Log("Weekly exp limit reached: " + ("yes" if limitReached else "no"), LogLevel.DEBUG)
-            if limitReached:
+            Miliastra.levelCapped = (not limitReached) and cls.IsLevelCapShown()
+            isOver = limitReached or Miliastra.levelCapped
+            if isOver:
                 Lock.UpdateLock(Lock.MILIASTRA_WEEKLY_EXP)
             BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
-            return limitReached
+            return isOver
+
+    # Only the level cap keeps the EXP full: on any other level it starts over at the next one.
+    @classmethod
+    def IsLevelCapShown(cls):
+        deadline = TickCount() + EXP_RING_MS
+        while cls.WonderlandLevel.RING_END_EMPTY.Wait(50, 30, LoggerModule.LOG_WAIT):
+            if TickCount() >= deadline:
+                return False
+            Sleep(100)
+        area = cls.WonderlandLevel.EXP_AREA.Get()
+        left, top = area.GetTopLeftCoords()
+        right, bottom = area.GetBottomRightCoords()
+        result = LibOCR.Scan(left, top, right - left, bottom - top, r"\d+\s*/\s*\d+")
+        text = result.text if result else ""
+        exp = re.search(r"(\d+)\s*/\s*(\d+)", text)
+        isCapped = (exp is not None) and (exp.group(1) == exp.group(2))
+        Logger.Log(f"EXP ring is full, EXP reads '{text}', level cap: " + ("yes" if isCapped else "no"), LogLevel.DEBUG)
+        return isCapped
 
     @classmethod
     def IsWeeklyLimitShown(cls):

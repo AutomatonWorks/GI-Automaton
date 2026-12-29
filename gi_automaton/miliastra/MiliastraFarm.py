@@ -8,6 +8,7 @@ from automaton_commons.screen.navigation.ScreenNav import (
     WaitSettled,
 )
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from automaton_commons.utils.login.AccountSettings import AccountSettings
 from gi_automaton.miliastra.Miliastra import Miliastra
 from gi_automaton.miliastra.PopularElementalShaft import PopularElementalShaft
 from gi_automaton.miliastra.PopularFadingYears import PopularFadingYears
@@ -104,11 +105,16 @@ class MiliastraFarm(Miliastra):
             # --- End of extra block ---
             Logger.Log("==== FarmRaimentCollection End", LogLevel.DEBUG)
 
+    @staticmethod
+    def IsExperienceEnabled():
+        return str(AccountSettings.Read("FarmMiliastraExp", 1)).strip() != "0"
+
     @classmethod
     def FarmExperience(cls):
         Logger.Log("==== FarmExperience Start", LogLevel.DEBUG)
 
         counter = 0
+        Miliastra.levelCapped = False
 
         if (not IsInScreen(Miliastra.PAIMON_ICON, 25)) and IsInScreen(Game.UI.IN_GAME, 75):
             cls.EnterMiliastra()
@@ -118,7 +124,7 @@ class MiliastraFarm(Miliastra):
             return counter
 
         if IsInScreen(Miliastra.PAIMON_ICON, 1000):
-            if cls.WeeklyExpLimitReached():
+            if cls.IsExpFarmOver():
                 return counter
             if cls.OpenRoom(201):
                 Logger.Log("Closing room before starting", LogLevel.DEBUG)
@@ -141,7 +147,7 @@ class MiliastraFarm(Miliastra):
                     cls.ResetLastAchievements(1)
                     BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
 
-                    if cls.WeeklyExpLimitReached():
+                    if cls.IsExpFarmOver():
                         return counter
                 else:
                     failedStarts += 1

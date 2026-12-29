@@ -123,7 +123,7 @@ def test_FarmExperienceGivesUpWhenTheStageNeverStarts(monkeypatch):
     monkeypatch.setattr(FarmModule, "Checkpoint", lambda: None)
     monkeypatch.setattr(FarmModule, "BackToScreen", lambda *args: True)
     monkeypatch.setattr(FarmModule.Lock, "IsLocked", lambda lock: False)
-    monkeypatch.setattr(Farm, "WeeklyExpLimitReached", classmethod(lambda cls: False))
+    monkeypatch.setattr(Farm, "IsExpFarmOver", classmethod(lambda cls: False))
     monkeypatch.setattr(Farm, "OpenRoom", classmethod(lambda cls, *args: False))
     monkeypatch.setattr(Farm, "CreateRoom", classmethod(lambda cls, guid: None))
     monkeypatch.setattr(Farm, "StartMWStage", classmethod(lambda cls: starts.append(1) or False))

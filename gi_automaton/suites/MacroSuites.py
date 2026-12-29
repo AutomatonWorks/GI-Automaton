@@ -102,9 +102,12 @@ class MacroSuites:
             GlobalReport.Clear()
         dailyWasFree = Lock.IsUnlocked(Lock.MILIASTRA_DAILY)
         extraWasFree = Lock.IsUnlocked(Lock.MILIASTRA_EXTRA)
-        if Lock.IsLocked(Lock.MILIASTRA_DAILY) and Lock.IsLocked(Lock.MILIASTRA_WEEKLY_EXP):
-            Logger.Log("Every Miliastra lock is locked, not entering Miliastra", LogLevel.DEBUG)
-            GlobalReport.Add(Report.MILIASTRA_SKIPPED + Locale.Get("report.miliastra_skipped_all"))
+        farmsExp = MiliastraFarm.IsExperienceEnabled()
+        expIsDone = (not farmsExp) or Lock.IsLocked(Lock.MILIASTRA_WEEKLY_EXP)
+        if Lock.IsLocked(Lock.MILIASTRA_DAILY) and expIsDone:
+            Logger.Log("Nothing left to do in Miliastra, not entering", LogLevel.DEBUG)
+            skippedKey = "report.miliastra_skipped_all" if farmsExp else "report.miliastra_skipped_dailies"
+            GlobalReport.Add(Report.MILIASTRA_SKIPPED + Locale.Get(skippedKey))
         else:
             if dailyWasFree:
                 StatusOverlay.Step(Locale.Get("step.raiment_collection"))
@@ -114,20 +117,22 @@ class MacroSuites:
             else:
                 StatusOverlay.Step(Locale.Get("step.pending_rewards"))
                 MiliastraRewards.ClaimPendingRewards()
-            StatusOverlay.Step(Locale.Get("step.farming_exp"))
-            counter = MiliastraFarm.FarmExperience()
+            counter = -1
+            if farmsExp:
+                StatusOverlay.Step(Locale.Get("step.farming_exp"))
+                counter = MiliastraFarm.FarmExperience()
             StatusOverlay.Step(Locale.Get("step.battle_pass"))
             MiliastraRewards.ClaimBattlePass()
             if msgBoxInfo:
                 Miliastra.LeaveMiliastra()
-            cls.ReportMiliastra(dailyWasFree, extraWasFree, counter)
+            cls.ReportMiliastra(dailyWasFree, extraWasFree, counter, farmsExp and Miliastra.levelCapped)
         if msgBoxInfo:
             GlobalReport.Add(Report.MILIASTRA_COMBO)
             GlobalReport.EndReport()
 
     # What the Miliastra run did, judged by which locks it took.
     @staticmethod
-    def ReportMiliastra(dailyWasFree, extraWasFree, rounds: int = -1):
+    def ReportMiliastra(dailyWasFree, extraWasFree, rounds: int = -1, levelCapped: bool = False):
         if not dailyWasFree:
             GlobalReport.Add(Report.MILIASTRA_DAILIES + Report.CLAIMED)
         elif Lock.IsLocked(Lock.MILIASTRA_DAILY):
@@ -138,8 +143,10 @@ class MacroSuites:
             GlobalReport.Add(Report.MILIASTRA_EXTRA + Report.DONE)
         if rounds > 0:
             GlobalReport.Add(Report.MILIASTRA_EXP + Locale.Get("report.miliastra_rounds").format(rounds=rounds))
-        elif rounds == 0:
+        elif (rounds == 0) and (not levelCapped):
             GlobalReport.Add(Report.MILIASTRA_EXP + Locale.Get("report.miliastra_nothing_to_farm"))
+        if levelCapped:
+            GlobalReport.Add(Report.MILIASTRA_EXP + Locale.Get("report.miliastra_level_cap"))
 
     @staticmethod
     def OnlyMiliastraEXP(msgBoxInfo: bool = True):
@@ -147,6 +154,11 @@ class MacroSuites:
         from gi_automaton.miliastra.MiliastraFarm import MiliastraFarm
         from gi_automaton.miliastra.MiliastraRewards import MiliastraRewards
 
+        if not MiliastraFarm.IsExperienceEnabled():
+            Logger.Log("EXP farming is off for this account, not entering Miliastra", LogLevel.DEBUG)
+            if msgBoxInfo:
+                GuiBridge.Alert(Locale.Get("alert.miliastra_exp_off"), Locale.Get("alert.miliastra_title"))
+            return
         if Lock.IsLocked(Lock.MILIASTRA_WEEKLY_EXP):
             Logger.Log("Weekly EXP is locked, not entering Miliastra", LogLevel.DEBUG)
             return
@@ -154,7 +166,9 @@ class MacroSuites:
         MiliastraRewards.ClaimBattlePass()
         if msgBoxInfo:
             Miliastra.LeaveMiliastra()
-            if counter > 0:
+            if Miliastra.levelCapped:
+                GuiBridge.Alert(Locale.Get("alert.miliastra_level_cap"), Locale.Get("alert.miliastra_title"))
+            elif counter > 0:
                 GuiBridge.Alert(Locale.Get("alert.miliastra_finished").format(rounds=counter),
                                 Locale.Get("alert.miliastra_title"))
 
