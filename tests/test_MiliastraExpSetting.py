@@ -14,7 +14,7 @@ MacroSuites = SuitesModule.MacroSuites
 
 @pytest.fixture
 def world(monkeypatch):
-    state = {"settings": {}, "locked": set(), "calls": [], "report": [], "alerts": []}
+    state = {"settings": {}, "locked": set(), "calls": [], "report": [], "alerts": [], "inLobby": False}
 
     def record(name, result=None):
         return classmethod(lambda cls, *args: state["calls"].append(name) or result)
@@ -27,11 +27,14 @@ def world(monkeypatch):
     monkeypatch.setattr(SuitesModule.StatusOverlay, "Step", lambda text: None)
     monkeypatch.setattr(SuitesModule.Locale, "Get", lambda key: key)
     monkeypatch.setattr(SuitesModule.GuiBridge, "Alert", lambda text, *args: state["alerts"].append(text))
+    monkeypatch.setattr(SuitesModule, "IsInScreen", lambda *args: state["inLobby"])
+    monkeypatch.setattr(SuitesModule.GlobalReport, "Clear", lambda: None)
+    monkeypatch.setattr(SuitesModule.GlobalReport, "EndReport", lambda: None)
     monkeypatch.setattr(SuitesModule.GlobalReport, "Add", lambda text: state["report"].append(text))
     monkeypatch.setattr(SuitesModule.GlobalReport, "AddFailed", lambda text: state["report"].append(text))
     monkeypatch.setattr(MiliastraFarm, "FarmRaimentCollection", record("raiment"))
+    monkeypatch.setattr(MiliastraFarm, "CheckExpBeforeStages", record("check"))
     monkeypatch.setattr(MiliastraFarm, "FarmExperience", record("exp", 3))
-    monkeypatch.setattr(MiliastraRewards, "ClaimOutfit", record("outfit"))
     monkeypatch.setattr(MiliastraRewards, "ClaimPendingRewards", record("pending"))
     monkeypatch.setattr(MiliastraRewards, "ClaimBattlePass", record("pass"))
     monkeypatch.setattr(Miliastra, "LeaveMiliastra", record("leave"))
@@ -40,13 +43,13 @@ def world(monkeypatch):
 
 def test_ExpIsFarmedByDefault(world):
     MacroSuites.MiliastraCombo(False)
-    assert world["calls"] == ["raiment", "outfit", "exp", "pass"]
+    assert world["calls"] == ["check", "raiment", "exp", "pass"]
 
 
 def test_TheComboKeepsTheDailiesAndRewardsWithExpOff(world):
     world["settings"]["FarmMiliastraExp"] = "0"
     MacroSuites.MiliastraCombo(False)
-    assert world["calls"] == ["raiment", "outfit", "pass"]
+    assert world["calls"] == ["raiment", "pass"]
     assert not any("Miliastra EXP" in line for line in world["report"])
 
 
@@ -56,6 +59,31 @@ def test_TheComboStaysOutWithExpOffAndTheDailiesDone(world):
     MacroSuites.MiliastraCombo(False)
     assert world["calls"] == []
     assert world["report"][0].endswith("report.miliastra_skipped_dailies")
+
+
+def test_InTheLobbyWithEverythingLockedItStillClaims(world, monkeypatch):
+    world["inLobby"] = True
+    world["locked"] = {Lock.MILIASTRA_DAILY, Lock.MILIASTRA_EXTRA, Lock.MILIASTRA_WEEKLY_EXP}
+    monkeypatch.setattr(MiliastraFarm, "FarmExperience", classmethod(lambda cls: 0))
+    monkeypatch.setattr(Miliastra, "levelCapped", True)
+    MacroSuites.MiliastraCombo()
+    assert world["calls"] == ["pending", "pass", "leave"]
+    assert not any("level_cap" in line for line in world["report"])
+
+
+def test_InTheLobbyWithExpOffAndTheDailiesDoneItStillClaims(world):
+    world["inLobby"] = True
+    world["settings"]["FarmMiliastraExp"] = "0"
+    world["locked"] = {Lock.MILIASTRA_DAILY}
+    MacroSuites.MiliastraCombo()
+    assert world["calls"] == ["pending", "pass", "leave"]
+
+
+@pytest.mark.parametrize("byHand", [True, False])
+def test_OutsideMiliastraWithEverythingLockedItStaysOut(world, byHand):
+    world["locked"] = {Lock.MILIASTRA_DAILY, Lock.MILIASTRA_EXTRA, Lock.MILIASTRA_WEEKLY_EXP}
+    MacroSuites.MiliastraCombo(byHand)
+    assert world["calls"] == []
 
 
 def test_TheComboStillFarmsWithTheDailiesDone(world):

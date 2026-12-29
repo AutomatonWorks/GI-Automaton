@@ -10,6 +10,7 @@ from automaton_commons.screen.navigation.ScreenNav import (
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.login.AccountSettings import AccountSettings
 from gi_automaton.miliastra.Miliastra import Miliastra
+from gi_automaton.miliastra.MiliastraRewards import MiliastraRewards
 from gi_automaton.miliastra.PopularElementalShaft import PopularElementalShaft
 from gi_automaton.miliastra.PopularFadingYears import PopularFadingYears
 from gi_automaton.miliastra.XPFarmAuto import XPFarmAuto
@@ -26,6 +27,11 @@ class MiliastraFarm(Miliastra):
 
     PopularStage1 = PopularElementalShaft
     PopularStage2 = PopularFadingYears
+
+    @classmethod
+    def EnterFromWorld(cls):
+        if (not IsInScreen(Miliastra.PAIMON_ICON, 25)) and IsInScreen(Game.UI.IN_GAME, 75):
+            cls.EnterMiliastra()
 
     # How many runs started (each leaves a save row to reset).
     @classmethod
@@ -53,12 +59,12 @@ class MiliastraFarm(Miliastra):
     # Main Farm loops
     # =======================================
     # This farms the free outfit we get each patch and usually requires to do this 20 times in a 42 day cycle.
+    # The daily point and the battle pass are claimed before the extra stage, so they don't wait for it.
     @classmethod
     def FarmRaimentCollection(cls):
         Logger.Log("==== FarmRaimentCollection Start", LogLevel.DEBUG)
 
-        if (not IsInScreen(Miliastra.PAIMON_ICON, 25)) and IsInScreen(Game.UI.IN_GAME, 75):
-            cls.EnterMiliastra()
+        cls.EnterFromWorld()
 
         if IsInScreen(Miliastra.PAIMON_ICON, 1000):
             if cls.OpenRoom(201):
@@ -76,6 +82,9 @@ class MiliastraFarm(Miliastra):
             stage2Runs = cls.FarmPopularStage(cls.PopularStage2)
             Logger.Log("=== Finished Popular Stages", LogLevel.INFO)
 
+            dailyClaimed = cls.ClaimOutfitFromLobby()
+            MiliastraRewards.ClaimBattlePass()
+
             # --- Since each Raiment Collection have different requirements, we place any secondary actions here.
             # --- This block will usually change each cycle
             # --- Switch the boolean to disable this block when the cycle doesn't need it
@@ -83,6 +92,7 @@ class MiliastraFarm(Miliastra):
             extraStarted = False
             if EXTRA_ACTIONS and Lock.IsUnlocked(Lock.MILIASTRA_EXTRA):
                 Logger.Log("=== Starting EXTRA Stages:", LogLevel.INFO)
+                # Played for the battle pass, not for EXP: a capped account needs it too
                 StatusOverlay.Step(Locale.Get("miliastra.step_raiment_extra"))
                 extraStarted = cls.QuickStartGame(XPFarmAuto.ID)
                 cls.ReturnToLobby()
@@ -98,9 +108,28 @@ class MiliastraFarm(Miliastra):
             savesToReset = stage1Runs + stage2Runs + int(extraStarted)
             if savesToReset > 0:
                 cls.ResetLastAchievements(savesToReset)
-            BackToScreen(Miliastra.PopularMW.STAR, 10, 500, 400, Miliastra.PAIMON_ICON, Key.MWPopular)
             # --- End of extra block ---
+            if extraStarted or (not dailyClaimed):
+                cls.ClaimOutfitFromLobby(not dailyClaimed)
+            BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
             Logger.Log("==== FarmRaimentCollection End", LogLevel.DEBUG)
+
+    # Popular is opened first: ClaimOutfit would otherwise rely on the red mark of its lobby icon.
+    @classmethod
+    def ClaimOutfitFromLobby(cls, takesLock=True):
+        BackToScreen(Miliastra.PopularMW.STAR, 10, 500, 400, Miliastra.PAIMON_ICON, Key.MWPopular)
+        return MiliastraRewards.ClaimOutfit(takesLock)
+
+    # Looks at the level before any stage is played, so a capped account is known from the start.
+    @classmethod
+    def CheckExpBeforeStages(cls):
+        Miliastra.levelCapped = False
+        if Lock.IsLocked(Lock.MILIASTRA_WEEKLY_EXP):
+            return
+        cls.EnterFromWorld()
+        if IsInScreen(Miliastra.PAIMON_ICON, 1000):
+            cls.IsExpFarmOver()
+            BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
 
     @staticmethod
     def IsExperienceEnabled():
@@ -111,14 +140,13 @@ class MiliastraFarm(Miliastra):
         Logger.Log("==== FarmExperience Start", LogLevel.DEBUG)
 
         counter = 0
-        Miliastra.levelCapped = False
 
-        if (not IsInScreen(Miliastra.PAIMON_ICON, 25)) and IsInScreen(Game.UI.IN_GAME, 75):
-            cls.EnterMiliastra()
+        cls.EnterFromWorld()
 
         if Lock.IsLocked(Lock.MILIASTRA_WEEKLY_EXP):
             Logger.Log("Weekly exp limit already reached this week, skipping the exp loop", LogLevel.DEBUG)
             return counter
+        Miliastra.levelCapped = False
 
         if IsInScreen(Miliastra.PAIMON_ICON, 1000):
             if cls.IsExpFarmOver():

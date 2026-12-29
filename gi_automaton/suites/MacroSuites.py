@@ -104,16 +104,18 @@ class MacroSuites:
         extraWasFree = Lock.IsUnlocked(Lock.MILIASTRA_EXTRA)
         farmsExp = MiliastraFarm.IsExperienceEnabled()
         expIsDone = (not farmsExp) or Lock.IsLocked(Lock.MILIASTRA_WEEKLY_EXP)
-        if Lock.IsLocked(Lock.MILIASTRA_DAILY) and expIsDone:
+        Miliastra.levelCapped = False
+        # Already in the lobby it still claims whatever is left, but it does not go in for that
+        if (not dailyWasFree) and expIsDone and (not IsInScreen(Miliastra.PAIMON_ICON, 200)):
             Logger.Log("Nothing left to do in Miliastra, not entering", LogLevel.DEBUG)
             skippedKey = "report.miliastra_skipped_all" if farmsExp else "report.miliastra_skipped_dailies"
             GlobalReport.Add(Report.MILIASTRA_SKIPPED + Locale.Get(skippedKey))
         else:
             if dailyWasFree:
+                if farmsExp:
+                    MiliastraFarm.CheckExpBeforeStages()
                 StatusOverlay.Step(Locale.Get("step.raiment_collection"))
                 MiliastraFarm.FarmRaimentCollection()
-                StatusOverlay.Step(Locale.Get("step.outfit"))
-                MiliastraRewards.ClaimOutfit()
             else:
                 StatusOverlay.Step(Locale.Get("step.pending_rewards"))
                 MiliastraRewards.ClaimPendingRewards()
@@ -248,8 +250,6 @@ class MacroSuites:
                 extraWasFree = Lock.IsUnlocked(Lock.MILIASTRA_EXTRA)
                 StatusOverlay.Step(Locale.Get("step.raiment_collection"))
                 MiliastraFarm.FarmRaimentCollection()
-                StatusOverlay.Step(Locale.Get("step.outfit"))
-                MiliastraRewards.ClaimOutfit()
                 StatusOverlay.Step(Locale.Get("step.miliastra_battle_pass"))
                 MiliastraRewards.ClaimBattlePass()
                 Miliastra.LeaveMiliastra()

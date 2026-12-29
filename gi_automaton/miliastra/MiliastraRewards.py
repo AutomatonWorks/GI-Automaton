@@ -14,8 +14,8 @@ from gi_automaton.utils.hotkeys.Key import Key
 from gi_automaton.utils.locks.Lock import Lock
 from yorha import Sleep
 
-# Each press of a tab key gets this long to land on its tab
-TAB_SWITCH_MS = 500
+# Each press of a tab key gets this long to show the outfit page
+TAB_SWITCH_MS = 1500
 # How long the daily point is clicked before giving up on it (the popup eats every other click)
 DAILY_CLAIM_MS = 4500
 # How long a claim gets to cover the screen with its reward popup
@@ -37,35 +37,38 @@ class MiliastraRewards(Miliastra):
         cls.ClaimOutfit()
         cls.ClaimBattlePass()
 
+    # True when today's point is claimed. takesLock=False: a second claim would count the day twice with locks ignored.
     @classmethod
-    def ClaimOutfit(cls):
+    def ClaimOutfit(cls, takesLock=True):
         Logger.Log("+=+=+ ClaimOutfit +=+=+", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("miliastra.step_claiming_outfit"))
         if not IsInScreen(Miliastra.PopularMW.STAR, 200):
             if not cls.PS_ICON.Wait(201, 0, LoggerModule.LOG_WAIT):
                 Logger.Log("No red mark on the Popular Wonderlands icon, nothing to claim", LogLevel.DEBUG)
-                return
+                return False
             SendKeyUntil(Key.MWPopular, Miliastra.PopularMW.STAR)
         if IsInScreen(Miliastra.PopularMW.STAR, 200):
-            if not cls.PopularMW.OUTFIT_TAB_ALERT.Wait(300, 0, LoggerModule.LOG_WAIT):
-                Logger.Log("No outfit alert on the tab bar, nothing to claim", LogLevel.DEBUG)
+            if not cls.PopularMW.TAB_ALERT.Wait(1000, 0, LoggerModule.LOG_WAIT):
+                Logger.Log("No red mark on the tab bar, nothing to claim", LogLevel.DEBUG)
                 BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
-                return
-            maxTabPresses = 4
+                return False
+            maxTabPresses = 5
             # Each press moves one tab to the right, so a press that lands on another tab is followed by the next
-            tabFound = (cls.PopularMW.OUTFIT_TAB_ACTIVE.Wait(150, 0, LoggerModule.LOG_WAIT)
-                        or SendKeyUntil("e", cls.PopularMW.OUTFIT_TAB_ACTIVE, TAB_SWITCH_MS, maxTabPresses))
+            tabFound = (cls.PopularMW.OUTFIT_PAGE.Wait(150, 0, LoggerModule.LOG_WAIT)
+                        or SendKeyUntil("e", cls.PopularMW.OUTFIT_PAGE, TAB_SWITCH_MS, maxTabPresses))
             if not tabFound:
-                Logger.Log(f"Outfit tab NOT reached after {maxTabPresses} presses, aborting", LogLevel.DEBUG)
+                Logger.Log(f"Outfit page NOT reached after {maxTabPresses} presses, aborting", LogLevel.DEBUG)
                 BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
-                return
-            if cls.ClaimDailyPoint() and Lock.IsUnlocked(Lock.MILIASTRA_DAILY):
+                return False
+            dailyClaimed = cls.ClaimDailyPoint()
+            if dailyClaimed and takesLock and Lock.IsUnlocked(Lock.MILIASTRA_DAILY):
                 Lock.UpdateLock(Lock.MILIASTRA_DAILY)
             cls.ClaimOutfitPieces()
             cls.ClaimBattlePassFromPopular()
             BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
-        else:
-            BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
+            return dailyClaimed
+        BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
+        return False
 
     # True when today's point is claimed, by this run or earlier by hand.
     @classmethod

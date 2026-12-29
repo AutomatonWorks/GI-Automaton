@@ -30,7 +30,7 @@ from gi_automaton.utils.hotkeys.Key import Key
 from gi_automaton.utils.locks.Lock import Lock
 from gi_automaton.utils.reporting.Report import GlobalReport
 from yorha import Sleep, TickCount
-from yorha.vision.PixelGroup import AnyOf
+from yorha.vision.PixelGroup import AllOf, AnyOf
 
 # How long a button gets to clear after a click before it is clicked again, and the cap on the whole retry
 BUTTON_CLEAR_MS = 3000
@@ -50,13 +50,14 @@ class Miliastra:
         Resolution.FHD: [130, 87, Offset.NONE],
         Resolution.QHD: [173, 117, Offset.NONE],
     })
+    # Areas: on 16:9 these red marks sit 10 px further left than on 21:9
     BP_ICON = PixelDef("0xE6455F", Position.R, AspectRatio.U, "Miliastra.BP_ICON", {
-        Resolution.FHD: [2034, 34, Offset.NONE],
-        Resolution.QHD: [2731, 34, Offset.NONE],
+        Resolution.FHD: [2015, 17, 2043, 35, Offset.NONE],
+        Resolution.QHD: [2714, 23, 2751, 47, Offset.NONE],
     })
     PS_ICON = PixelDef("0xE6455F", Position.R, AspectRatio.U, "Miliastra.PS_ICON", {
-        Resolution.FHD: [2277, 34, Offset.NONE],
-        Resolution.QHD: [3058, 34, Offset.NONE],
+        Resolution.FHD: [2260, 17, 2287, 35, Offset.NONE],
+        Resolution.QHD: [3040, 23, 3077, 47, Offset.NONE],
     })
     ROOM_DOOR = PixelDef("0x2A3644", Position.R, AspectRatio.U, "Miliastra.ROOM_DOOR", {
         Resolution.FHD: [2415, 315, Offset.NONE],
@@ -101,14 +102,21 @@ class Miliastra:
             Resolution.FHD: [1120, 800, 1950, 830, Offset.NONE],
             Resolution.QHD: [1507, 1067, 2613, 1108, Offset.NONE],
         })
-        OUTFIT_TAB_ALERT = PixelDef("0xE6455F", Position.C, AspectRatio.U, "PopularMW.OUTFIT_TAB_ALERT", {
-            Resolution.FHD: [1380, 8, 1466, 33, Offset.NONE],
-            Resolution.QHD: [1854, 10, 1970, 45, Offset.NONE],
+        # The whole tab bar: events add and remove tabs, so the outfit tab has no fixed place
+        TAB_ALERT = PixelDef("0xE6455F", Position.C, AspectRatio.U, "PopularMW.TAB_ALERT", {
+            Resolution.FHD: [1095, 8, 1545, 60, Offset.NONE],
+            Resolution.QHD: [1460, 10, 2060, 80, Offset.NONE],
         })
-        OUTFIT_TAB_ACTIVE = PixelDef("0xFAFBFC", Position.C, AspectRatio.U, "PopularMW.OUTFIT_TAB_ACTIVE", {
-            Resolution.FHD: [1389, 38, 1459, 58, Offset.NONE],
-            Resolution.QHD: [1866, 52, 1961, 77, Offset.NONE],
+        # Both ends of the dark pill with the points (8/20), the same on every outfit
+        OUTFIT_PILL_LEFT = PixelDef("0x263584", Position.C, AspectRatio.U, "PopularMW.OUTFIT_PILL_LEFT", {
+            Resolution.FHD: [771, 908, Offset.NONE],
+            Resolution.QHD: [1041, 1210, Offset.NONE],
         })
+        OUTFIT_PILL_RIGHT = PixelDef("0x263584", Position.C, AspectRatio.U, "PopularMW.OUTFIT_PILL_RIGHT", {
+            Resolution.FHD: [802, 915, Offset.NONE],
+            Resolution.QHD: [1083, 1220, Offset.NONE],
+        })
+        OUTFIT_PAGE = AllOf(OUTFIT_PILL_LEFT, OUTFIT_PILL_RIGHT)
         WEEKLY_ALERT = PixelDef("0xE6455F", Position.L, AspectRatio.U, "PopularMW.WEEKLY_ALERT", {
             Resolution.FHD: [230, 787, Offset.NONE],
             Resolution.QHD: [306, 1049, Offset.NONE],

@@ -307,7 +307,6 @@ class Lang_en:
         "step.mail": "Mail",
         "step.katherine": "Katherine",
         "step.raiment_collection": "Raiment collection",
-        "step.outfit": "Outfit",
         "step.pending_rewards": "Pending rewards",
         "step.farming_exp": "Farming EXP",
         "step.miliastra_battle_pass": "Miliastra Battle Pass",
