@@ -39,7 +39,6 @@ class MiliastraFarm(Miliastra):
             startedRuns += 1
             if attempts > 1:
                 Logger.Log(f"Miliastra Popular stage Farm iteration {index}", LogLevel.INFO)
-            # this.StartMWStage()
             # Stage actions
             StatusOverlay.Step(Locale.Get("miliastra.step_popular_run_playing").format(index=index, attempts=attempts))
             stage.DoActions()
@@ -86,9 +85,7 @@ class MiliastraFarm(Miliastra):
                 Logger.Log("=== Starting EXTRA Stages:", LogLevel.INFO)
                 StatusOverlay.Step(Locale.Get("miliastra.step_raiment_extra"))
                 extraStarted = cls.QuickStartGame(XPFarmAuto.ID)
-                # this.StartMWStage()
                 cls.ReturnToLobby()
-                # this.QuitRoom()
                 if extraStarted:
                     Lock.UpdateLock(Lock.MILIASTRA_EXTRA)
                 else:
