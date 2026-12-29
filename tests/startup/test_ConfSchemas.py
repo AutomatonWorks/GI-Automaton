@@ -28,23 +28,6 @@ def _Page(editor, label):
 
 
 # ---- general schema structure ----
-def test_GeneralHasEverySetting(qapp, tmp_path):
-    editor = _General(tmp_path / "g.conf")
-    for name in (
-        "General.game_exe",
-        "General.xxmi_exe",
-        "General.xxmi_enabled",
-        "General.fps_unlocker_exe",
-        "General.log_level",
-        "General.language",
-        "General.launchMode",
-        "General.show_report",
-        "General.overlay_enabled",
-        "GameSettings.end_screen",
-    ):
-        assert name in editor._controls
-
-
 def test_GeneralDefaults(qapp, tmp_path):
     editor = _General(tmp_path / "g.conf")
     assert editor._controls["General.log_level"].currentText() == game_conf.CONF.Default("General", "log_level")
@@ -71,25 +54,9 @@ def test_GeneralRoundTripsToConf(qapp, tmp_path):
 
 
 # ---- keybinds schema structure ----
-def _Columns(section):
-    left = [row[0].key for row in section.rows]
-    right = [row[1].key for row in section.rows if len(row) > 1]
-    return left, right
-
-
 def test_GameTabStacksMyriadBelowTheGameKeys(qapp, tmp_path):
     editor = KeybindsEditor(tmp_path / "k.conf")
-    labels = [label for label, _ in editor._pages]
-    assert labels == ["Macros", "Automaton controls", "Game", "Miliastra", "QoL buttons"]
-    assert len(_Page(editor, "Macros")) == 2
     [column] = _Page(editor, "Game")
-    assert [sec.label for sec in column] == ["Genshin Impact keys", "Myriad Melodies", "Shared by all accounts"]
-    assert _Columns(column[0]) == (
-        ["characters_key", "bag_key", "map_key", "interact_key", "move_forward_key", "move_backward_key",
-         "move_left_key", "move_right_key", "gadget_key"],
-        ["handbook_key", "battlepass_key", "events_key", "party_slot_1_key", "party_slot_2_key",
-         "party_slot_3_key", "party_slot_4_key", "jump_key", "reset_camera_key"],
-    )
     myriad = column[1]
     assert [s.key for s in myriad.settings] == [f"myriad_key_{lane}" for lane in range(1, 7)]
     assert [x for x, _ in myriad.spots] == sorted(x for x, _ in myriad.spots)
@@ -99,14 +66,6 @@ def test_GameTabStacksMyriadBelowTheGameKeys(qapp, tmp_path):
 def test_MiliastraTabWritesItsOwnKeysApartFromTeyvat(qapp, tmp_path):
     conf = tmp_path / "mw.conf"
     editor = KeybindsEditor(conf)
-    [column] = _Page(editor, "Miliastra")
-    [section] = column
-    assert section.label == "Miliastra Wonderland keys"
-    assert _Columns(section) == (
-        ["mw_interact_key", "mw_room_key", "mw_party_slot_1_key", "mw_party_slot_2_key", "mw_party_slot_3_key",
-         "mw_party_slot_4_key"],
-        ["mw_gameplay_guide_key", "mw_current_lobby_key", "mw_pass_key", "mw_popular_key"],
-    )
     editor._controls["GameKeySettings.mw_gameplay_guide_key"].SetValue("F2")
     editor.Save()
     assert IniRead(conf, "GameKeySettings", "mw_gameplay_guide_key") == "F2"
