@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from automaton_gui.config.Inischema import FindSchema, LoadSchema
@@ -248,6 +249,44 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
     ]
 
 
+def _MiliastraGroup(At: Callable[[str, str], str]) -> SettingGroup:
+    farmMiliastraExp = BoolSetting(
+        "FarmMiliastraExp",
+        At("farm_miliastra_exp.label", "Farm EXP"),
+        default=ACCOUNTS.Default("Account", "FarmMiliastraExp"),
+        help=At("farm_miliastra_exp.help", "Farm the weekly Miliastra EXP. It stops by itself at the level cap."),
+    )
+    return Group(At("group.miliastra", "Miliastra"), [farmMiliastraExp])
+
+
+def _MyriadGroup(At: Callable[[str, str], str]) -> SettingGroup:
+    myriadMisses = NumberSetting(
+        "MyriadMisses",
+        At("myriad_misses.label", "Notes to miss"),
+        default=ACCOUNTS.Default("Account", "MyriadMisses"),
+        min=0,
+        max=99999,
+        help=At(
+            "myriad_misses.help",
+            "Notes the bot misses on purpose in each song, spread out at random. 0 = full clear. "
+            "A missed note can end the song.",
+        ),
+    )
+    myriadMissesExtra = NumberSetting(
+        "MyriadMissesExtra",
+        At("myriad_misses_extra.label", "Up to"),
+        default=ACCOUNTS.Default("Account", "MyriadMissesExtra"),
+        min=0,
+        max=99999,
+        help=At(
+            "myriad_misses_extra.help",
+            "Up to this many more misses per song, picked at random. 5 + up to 5 misses 5 to 10 notes.",
+        ),
+    )
+    myriadTitle = At("group.myriad", "Myriad Melodies")
+    return Group(myriadTitle, [myriadMisses, myriadMissesExtra], tab=myriadTitle)
+
+
 def AccountSchema(
     dailiesAreas: dict, dailiesDefault: object, strings: dict | None = None
 ) -> list[SettingGroup]:
@@ -301,32 +340,9 @@ def AccountSchema(
         default=ACCOUNTS.Default("Account", "ForgeNation"),
         help=At("forge_nation.help", "Which forge crafts the ore."),
     )
-    myriadMisses = NumberSetting(
-        "MyriadMisses",
-        At("myriad_misses.label", "Notes to miss"),
-        default=ACCOUNTS.Default("Account", "MyriadMisses"),
-        min=0,
-        max=99999,
-        help=At(
-            "myriad_misses.help",
-            "Notes the bot misses on purpose in each song, spread out at random. 0 = full clear. "
-            "A missed note can end the song.",
-        ),
-    )
-    myriadMissesExtra = NumberSetting(
-        "MyriadMissesExtra",
-        At("myriad_misses_extra.label", "Up to"),
-        default=ACCOUNTS.Default("Account", "MyriadMissesExtra"),
-        min=0,
-        max=99999,
-        help=At(
-            "myriad_misses_extra.help",
-            "Up to this many more misses per song, picked at random. 5 + up to 5 misses 5 to 10 notes.",
-        ),
-    )
-    myriadTitle = At("group.myriad", "Myriad Melodies")
     return [
         Group("", [accountName, mail], [server, password], [uid]),
-        Group(At("group.dailies", "Dailies"), [bench, kath, forge]),
-        Group(myriadTitle, [myriadMisses, myriadMissesExtra], tab=myriadTitle),
+        Group(At("group.dailies", "Dailies"), [bench, kath], [forge]),
+        _MiliastraGroup(At),
+        _MyriadGroup(At),
     ]

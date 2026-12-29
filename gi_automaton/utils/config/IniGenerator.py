@@ -268,6 +268,7 @@ ACCOUNTS = IniFile(
             Key("CraftingBenchNation", 0, "Which crafting bench crafts the resin, as a Nation id. 0 = disabled"),
             Key("KathNation", 1, "Which Katheryne claims the dailies, as a Nation id. 0 = disabled"),
             Key("ForgeNation", 0, "Which forge crafts the ore, as a Nation id. 0 = disabled"),
+            Key("FarmMiliastraExp", 1, "Farm the weekly Miliastra EXP. 0 = never"),
             Key("MyriadMisses", 0, "Notes the Myriad Melodies bot misses on purpose in each song. 0 = full clear"),
             Key("MyriadMissesExtra", 0, "Up to this many more misses per song, picked at random. 0 = always MyriadMisses"),
         ], repeated=True),

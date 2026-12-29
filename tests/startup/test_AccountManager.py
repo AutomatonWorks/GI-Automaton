@@ -19,7 +19,10 @@ def test_LoginServerAndNationsAreTheAccountFields(qapp, tmp_path):
         "Account0.CraftingBenchNation",
         "Account0.KathNation",
         "Account0.ForgeNation",
+        "Account0.FarmMiliastraExp",
         "Account0.MyriadMisses",
         "Account0.MyriadMissesExtra",
     ]
     assert editor._controls["Account0.Server"].currentData() == "europe"
+    leftOut = [name for name, control in editor._controls.items() if control.window() is not editor.window()]
+    assert leftOut == []

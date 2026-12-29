@@ -102,32 +102,39 @@ class MacroSuites:
             GlobalReport.Clear()
         dailyWasFree = Lock.IsUnlocked(Lock.MILIASTRA_DAILY)
         extraWasFree = Lock.IsUnlocked(Lock.MILIASTRA_EXTRA)
-        if Lock.IsLocked(Lock.MILIASTRA_DAILY) and Lock.IsLocked(Lock.MILIASTRA_WEEKLY_EXP):
-            Logger.Log("Every Miliastra lock is locked, not entering Miliastra", LogLevel.DEBUG)
-            GlobalReport.Add(Report.MILIASTRA_SKIPPED + Locale.Get("report.miliastra_skipped_all"))
+        farmsExp = MiliastraFarm.IsExperienceEnabled()
+        expIsDone = (not farmsExp) or Lock.IsLocked(Lock.MILIASTRA_WEEKLY_EXP)
+        Miliastra.levelCapped = False
+        # Already in the lobby it still claims whatever is left, but it does not go in for that
+        if (not dailyWasFree) and expIsDone and (not IsInScreen(Miliastra.PAIMON_ICON, 200)):
+            Logger.Log("Nothing left to do in Miliastra, not entering", LogLevel.DEBUG)
+            skippedKey = "report.miliastra_skipped_all" if farmsExp else "report.miliastra_skipped_dailies"
+            GlobalReport.Add(Report.MILIASTRA_SKIPPED + Locale.Get(skippedKey))
         else:
             if dailyWasFree:
+                if farmsExp:
+                    MiliastraFarm.CheckExpBeforeStages()
                 StatusOverlay.Step(Locale.Get("step.raiment_collection"))
                 MiliastraFarm.FarmRaimentCollection()
-                StatusOverlay.Step(Locale.Get("step.outfit"))
-                MiliastraRewards.ClaimOutfit()
             else:
                 StatusOverlay.Step(Locale.Get("step.pending_rewards"))
                 MiliastraRewards.ClaimPendingRewards()
-            StatusOverlay.Step(Locale.Get("step.farming_exp"))
-            counter = MiliastraFarm.FarmExperience()
+            counter = -1
+            if farmsExp:
+                StatusOverlay.Step(Locale.Get("step.farming_exp"))
+                counter = MiliastraFarm.FarmExperience()
             StatusOverlay.Step(Locale.Get("step.battle_pass"))
             MiliastraRewards.ClaimBattlePass()
             if msgBoxInfo:
                 Miliastra.LeaveMiliastra()
-            cls.ReportMiliastra(dailyWasFree, extraWasFree, counter)
+            cls.ReportMiliastra(dailyWasFree, extraWasFree, counter, farmsExp and Miliastra.levelCapped)
         if msgBoxInfo:
             GlobalReport.Add(Report.MILIASTRA_COMBO)
             GlobalReport.EndReport()
 
     # What the Miliastra run did, judged by which locks it took.
     @staticmethod
-    def ReportMiliastra(dailyWasFree, extraWasFree, rounds: int = -1):
+    def ReportMiliastra(dailyWasFree, extraWasFree, rounds: int = -1, levelCapped: bool = False):
         if not dailyWasFree:
             GlobalReport.Add(Report.MILIASTRA_DAILIES + Report.CLAIMED)
         elif Lock.IsLocked(Lock.MILIASTRA_DAILY):
@@ -138,8 +145,10 @@ class MacroSuites:
             GlobalReport.Add(Report.MILIASTRA_EXTRA + Report.DONE)
         if rounds > 0:
             GlobalReport.Add(Report.MILIASTRA_EXP + Locale.Get("report.miliastra_rounds").format(rounds=rounds))
-        elif rounds == 0:
+        elif (rounds == 0) and (not levelCapped):
             GlobalReport.Add(Report.MILIASTRA_EXP + Locale.Get("report.miliastra_nothing_to_farm"))
+        if levelCapped:
+            GlobalReport.Add(Report.MILIASTRA_EXP + Locale.Get("report.miliastra_level_cap"))
 
     @staticmethod
     def OnlyMiliastraEXP(msgBoxInfo: bool = True):
@@ -147,6 +156,11 @@ class MacroSuites:
         from gi_automaton.miliastra.MiliastraFarm import MiliastraFarm
         from gi_automaton.miliastra.MiliastraRewards import MiliastraRewards
 
+        if not MiliastraFarm.IsExperienceEnabled():
+            Logger.Log("EXP farming is off for this account, not entering Miliastra", LogLevel.DEBUG)
+            if msgBoxInfo:
+                GuiBridge.Alert(Locale.Get("alert.miliastra_exp_off"), Locale.Get("alert.miliastra_title"))
+            return
         if Lock.IsLocked(Lock.MILIASTRA_WEEKLY_EXP):
             Logger.Log("Weekly EXP is locked, not entering Miliastra", LogLevel.DEBUG)
             return
@@ -154,7 +168,9 @@ class MacroSuites:
         MiliastraRewards.ClaimBattlePass()
         if msgBoxInfo:
             Miliastra.LeaveMiliastra()
-            if counter > 0:
+            if Miliastra.levelCapped:
+                GuiBridge.Alert(Locale.Get("alert.miliastra_level_cap"), Locale.Get("alert.miliastra_title"))
+            elif counter > 0:
                 GuiBridge.Alert(Locale.Get("alert.miliastra_finished").format(rounds=counter),
                                 Locale.Get("alert.miliastra_title"))
 
@@ -182,25 +198,29 @@ class MacroSuites:
             return False
         return Forge.DoForge()
 
+    # Katheryne, then battle pass and mail. False when Katheryne failed: nothing after her is claimed then.
+    @classmethod
+    def _ClaimDailies(cls) -> bool:
+        from gi_automaton.dailies.BattlePass import BattlePass
+        from gi_automaton.dailies.Mail import Mail
+
+        StatusOverlay.Step(Locale.Get("step.katherine"))
+        if not cls.ClaimKath():
+            GlobalReport.AddFailed(Report.KATH)
+            return False
+        GlobalReport.Add(Report.KATH + Report.DONE)
+        StatusOverlay.Step(Locale.Get("step.battle_pass"))
+        BattlePass.ClaimBattlePass()
+        StatusOverlay.Step(Locale.Get("step.mail"))
+        Mail.ClaimAllMail()
+        return True
+
     # Katheryne, then battle pass and mail, from anywhere in the open world.
     # Use from anywhere after completing dailies. Will tp to the configured Kath.
     @classmethod
     def DoDailies(cls):
-        from gi_automaton.dailies.BattlePass import BattlePass
-        from gi_automaton.dailies.Mail import Mail
-
         GlobalReport.Clear()
-        StatusOverlay.Step(Locale.Get("step.katherine"))
-        kathDone = cls.ClaimKath()
-        if kathDone:
-            GlobalReport.Add(Report.KATH + Report.DONE)
-        else:
-            GlobalReport.AddFailed(Report.KATH)
-        if kathDone:
-            StatusOverlay.Step(Locale.Get("step.battle_pass"))
-            BattlePass.ClaimBattlePass()
-            StatusOverlay.Step(Locale.Get("step.mail"))
-            Mail.ClaimAllMail()
+        cls._ClaimDailies()
         GlobalReport.Add(Report.DAILIES_ONLY)
         GlobalReport.EndReport()
 
@@ -208,25 +228,12 @@ class MacroSuites:
     # Use from anywhere after completing dailies. Will tp to the configured Kath.
     @classmethod
     def DoDailiesMiliastra(cls):
-        from gi_automaton.dailies.BattlePass import BattlePass
-        from gi_automaton.dailies.Mail import Mail
         from gi_automaton.miliastra.Miliastra import Miliastra
         from gi_automaton.miliastra.MiliastraFarm import MiliastraFarm
         from gi_automaton.miliastra.MiliastraRewards import MiliastraRewards
 
         GlobalReport.Clear()
-        StatusOverlay.Step(Locale.Get("step.katherine"))
-        kathDone = cls.ClaimKath()
-        if kathDone:
-            GlobalReport.Add(Report.KATH + Report.DONE)
-        else:
-            GlobalReport.AddFailed(Report.KATH)
-        if kathDone:
-            StatusOverlay.Step(Locale.Get("step.battle_pass"))
-            BattlePass.ClaimBattlePass()
-            StatusOverlay.Step(Locale.Get("step.mail"))
-            Mail.ClaimAllMail()
-
+        if cls._ClaimDailies():
             if Lock.IsLocked(Lock.MILIASTRA_DAILY):
                 Logger.Log("Dailies are locked, not entering Miliastra", LogLevel.DEBUG)
                 GlobalReport.Add(Report.MILIASTRA_SKIPPED + Locale.Get("report.miliastra_skipped_dailies"))
@@ -234,8 +241,6 @@ class MacroSuites:
                 extraWasFree = Lock.IsUnlocked(Lock.MILIASTRA_EXTRA)
                 StatusOverlay.Step(Locale.Get("step.raiment_collection"))
                 MiliastraFarm.FarmRaimentCollection()
-                StatusOverlay.Step(Locale.Get("step.outfit"))
-                MiliastraRewards.ClaimOutfit()
                 StatusOverlay.Step(Locale.Get("step.miliastra_battle_pass"))
                 MiliastraRewards.ClaimBattlePass()
                 Miliastra.LeaveMiliastra()

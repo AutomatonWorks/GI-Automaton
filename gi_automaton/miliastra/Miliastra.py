@@ -1,8 +1,10 @@
+import re
 import traceback
 
 from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, ClickUntil, ClickWhile, GridCell, SendKey, SendKeyUntil
+from automaton_commons.screen.capture.LibOCR import LibOCR
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.screen.input.GameInput import SendText
 from automaton_commons.screen.navigation.ScreenNav import (
@@ -28,16 +30,20 @@ from gi_automaton.utils.hotkeys.Key import Key
 from gi_automaton.utils.locks.Lock import Lock
 from gi_automaton.utils.reporting.Report import GlobalReport
 from yorha import Sleep, TickCount
-from yorha.vision.PixelGroup import AnyOf
+from yorha.vision.PixelGroup import AllOf, AnyOf
 
 # How long a button gets to clear after a click before it is clicked again, and the cap on the whole retry
 BUTTON_CLEAR_MS = 3000
 BUTTON_RETRY_CAP_MS = 10000
+# Level up screens dismissed in one wait: one that never closes must not hold it forever
+MAX_LEVEL_UPS = 10
 # The room panel gets this long to draw before it is clicked; it has no anchor to wait for
 ROOM_PANEL_SETTLE_MS = 800
 # The collection page: how long each click waits for it, and how long it has to load
 COLLECTION_RETRY_MS = 2000
 COLLECTION_OPEN_MS = 20000
+# How long the EXP ring of the level screen gets to finish drawing
+EXP_RING_MS = 1000
 
 
 class Miliastra:
@@ -46,13 +52,14 @@ class Miliastra:
         Resolution.FHD: [130, 87, Offset.NONE],
         Resolution.QHD: [173, 117, Offset.NONE],
     })
+    # Areas: on 16:9 these red marks sit 10 px further left than on 21:9
     BP_ICON = PixelDef("0xE6455F", Position.R, AspectRatio.U, "Miliastra.BP_ICON", {
-        Resolution.FHD: [2034, 34, Offset.NONE],
-        Resolution.QHD: [2731, 34, Offset.NONE],
+        Resolution.FHD: [2015, 17, 2043, 35, Offset.NONE],
+        Resolution.QHD: [2714, 23, 2751, 47, Offset.NONE],
     })
     PS_ICON = PixelDef("0xE6455F", Position.R, AspectRatio.U, "Miliastra.PS_ICON", {
-        Resolution.FHD: [2277, 34, Offset.NONE],
-        Resolution.QHD: [3058, 34, Offset.NONE],
+        Resolution.FHD: [2260, 17, 2287, 35, Offset.NONE],
+        Resolution.QHD: [3040, 23, 3077, 47, Offset.NONE],
     })
     ROOM_DOOR = PixelDef("0x2A3644", Position.R, AspectRatio.U, "Miliastra.ROOM_DOOR", {
         Resolution.FHD: [2415, 315, Offset.NONE],
@@ -97,14 +104,21 @@ class Miliastra:
             Resolution.FHD: [1120, 800, 1950, 830, Offset.NONE],
             Resolution.QHD: [1507, 1067, 2613, 1108, Offset.NONE],
         })
-        OUTFIT_TAB_ALERT = PixelDef("0xE6455F", Position.C, AspectRatio.U, "PopularMW.OUTFIT_TAB_ALERT", {
-            Resolution.FHD: [1380, 8, 1466, 33, Offset.NONE],
-            Resolution.QHD: [1854, 10, 1970, 45, Offset.NONE],
+        # The whole tab bar: events add and remove tabs, so the outfit tab has no fixed place
+        TAB_ALERT = PixelDef("0xE6455F", Position.C, AspectRatio.U, "PopularMW.TAB_ALERT", {
+            Resolution.FHD: [1095, 8, 1545, 60, Offset.NONE],
+            Resolution.QHD: [1460, 10, 2060, 80, Offset.NONE],
         })
-        OUTFIT_TAB_ACTIVE = PixelDef("0xFAFBFC", Position.C, AspectRatio.U, "PopularMW.OUTFIT_TAB_ACTIVE", {
-            Resolution.FHD: [1389, 38, 1459, 58, Offset.NONE],
-            Resolution.QHD: [1866, 52, 1961, 77, Offset.NONE],
+        # Both ends of the dark pill with the points (8/20), the same on every outfit
+        OUTFIT_PILL_LEFT = PixelDef("0x263584", Position.C, AspectRatio.U, "PopularMW.OUTFIT_PILL_LEFT", {
+            Resolution.FHD: [771, 908, Offset.NONE],
+            Resolution.QHD: [1041, 1210, Offset.NONE],
         })
+        OUTFIT_PILL_RIGHT = PixelDef("0x263584", Position.C, AspectRatio.U, "PopularMW.OUTFIT_PILL_RIGHT", {
+            Resolution.FHD: [802, 915, Offset.NONE],
+            Resolution.QHD: [1083, 1220, Offset.NONE],
+        })
+        OUTFIT_PAGE = AllOf(OUTFIT_PILL_LEFT, OUTFIT_PILL_RIGHT)
         WEEKLY_ALERT = PixelDef("0xE6455F", Position.L, AspectRatio.U, "PopularMW.WEEKLY_ALERT", {
             Resolution.FHD: [230, 787, Offset.NONE],
             Resolution.QHD: [306, 1049, Offset.NONE],
@@ -228,6 +242,18 @@ class Miliastra:
             Resolution.FHD: [1293, 668, Offset.ONE.Neg()],
             Resolution.QHD: [1736, 890, Offset.ONE.Neg()],
         })
+        # At 96% of the EXP ring, dark until the EXP gets there
+        RING_END_EMPTY = PixelDef("0x0D0C10", Position.C, AspectRatio.U, "WonderlandLevel.RING_END_EMPTY", {
+            Resolution.FHD: [1240, 235, Offset.NONE],
+            Resolution.QHD: [1667, 314, Offset.NONE],
+        })
+        EXP_AREA = PixelDef("", Position.C, AspectRatio.U, "WonderlandLevel.EXP_AREA", {
+            Resolution.FHD: [1186, 602, 1374, 638, Offset.NONE],
+            Resolution.QHD: [1595, 803, 1845, 850, Offset.NONE],
+        })
+
+    # Whether the last look at the level screen found the account at the level cap
+    levelCapped = False
 
     # =======================================
     # Enter and leave MW
@@ -240,7 +266,7 @@ class Miliastra:
         try:
             # TP to public lobby
             if IsInScreen(AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT), 500):
-                OpenByKey(MapNavigation.MAP_KEY, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
+                OpenByKey(Key.Map, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
             if IsInScreen(MapNavigation.MAP_ICON, 1000):
                 MapNavigation.OpenMapMenu()
                 MapNavigation.ClickOnMapMenuOption(Nation.MW_LOBBY)
@@ -301,15 +327,14 @@ class Miliastra:
             Logger.Log(str(err), LogLevel.WARN)
             return False
 
-    # True only when START_GAME was pressed.
+    # True only when START_GAME was pressed and went away.
     @classmethod
     def QuickStartGame(cls, GUID):
         Logger.Log("+=+=+ Quick starting MW stage +=+=+", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("miliastra.step_quick_start"))
         if not cls.OpenPopularStageByGuid(GUID, 1000, 400):
             return False
-        cls.ClickWhileShown(cls.Room.START_GAME, 50)
-        return True
+        return cls.ClickWhileShown(cls.Room.START_GAME, 50)
 
     @classmethod
     def CreateRoom(cls, GUID):
@@ -380,13 +405,16 @@ class Miliastra:
     @classmethod
     def WaitDismissingLevelUp(cls, pixel, delay):
         deadline = TickCount() + delay
+        levelUps = 0
         while TickCount() < deadline:
             if pixel.Wait(200, 0, LoggerModule.LOG_WAIT):
                 return True
             if cls.IsLevelUpScreen():
                 Logger.Log("Wonderland level up screen detected, dismissing it", LogLevel.INFO)
                 Click(cls.LevelUp.BLANK_AREA, 600)
-                deadline = TickCount() + delay
+                levelUps += 1
+                if levelUps <= MAX_LEVEL_UPS:
+                    deadline = TickCount() + delay
         return False
 
     @classmethod
@@ -447,7 +475,7 @@ class Miliastra:
         return ClickUntil(checkbox, ticked, 1000, 30, 2000, raiseOnTimeout=False)
 
     @classmethod
-    def WeeklyExpLimitReached(cls, delay=20000):
+    def IsExpFarmOver(cls, delay=20000):
         Logger.Log("+=+=+ Checking if we reached weekly exp limit +=+=+", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("miliastra.step_weekly_limit"))
         if IsInScreen(Miliastra.PAIMON_ICON, 20000):
@@ -456,10 +484,30 @@ class Miliastra:
         if cls.WonderlandLevel.STAR.Wait(delay, 0, LoggerModule.LOG_WAIT):
             limitReached = cls.IsWeeklyLimitShown()
             Logger.Log("Weekly exp limit reached: " + ("yes" if limitReached else "no"), LogLevel.DEBUG)
-            if limitReached:
+            Miliastra.levelCapped = (not limitReached) and cls.IsLevelCapShown()
+            isOver = limitReached or Miliastra.levelCapped
+            if isOver:
                 Lock.UpdateLock(Lock.MILIASTRA_WEEKLY_EXP)
             BackToScreen(Miliastra.PAIMON_ICON, 10, 500, 400)
-            return limitReached
+            return isOver
+
+    # Only the level cap keeps the EXP full: on any other level it starts over at the next one.
+    @classmethod
+    def IsLevelCapShown(cls):
+        deadline = TickCount() + EXP_RING_MS
+        while cls.WonderlandLevel.RING_END_EMPTY.Wait(50, 30, LoggerModule.LOG_WAIT):
+            if TickCount() >= deadline:
+                return False
+            Sleep(100)
+        area = cls.WonderlandLevel.EXP_AREA.Get()
+        left, top = area.GetTopLeftCoords()
+        right, bottom = area.GetBottomRightCoords()
+        result = LibOCR.Scan(left, top, right - left, bottom - top, r"\d+\s*/\s*\d+")
+        text = result.text if result else ""
+        exp = re.search(r"(\d+)\s*/\s*(\d+)", text)
+        isCapped = (exp is not None) and (exp.group(1) == exp.group(2))
+        Logger.Log(f"EXP ring is full, EXP reads '{text}', level cap: " + ("yes" if isCapped else "no"), LogLevel.DEBUG)
+        return isCapped
 
     @classmethod
     def IsWeeklyLimitShown(cls):

@@ -1,6 +1,7 @@
 import numpy as np
 
 from automaton_commons.screen.capture.ScreenSnapshot import ScreenSnapshot
+from gi_automaton.ui_navigation.keyhints.LongestRun import LongestRun
 from yorha import MouseGetPos, Sleep
 
 
@@ -60,23 +61,10 @@ class SelectedTileGlow:
             farX = _Round(centerX - (cls.BORDER_FAR * pitchX)) - left
             gapX = _Round(centerX - (cls.GAP_RATIO * pitchX)) - left
             border = whiteness[:, farX:(nearX + 1)].max(axis=1)
-            start, end = cls._LongestRun((border - whiteness[:, gapX]) >= cls.MIN_CONTRAST)
+            start, end = LongestRun((border - whiteness[:, gapX]) >= cls.MIN_CONTRAST)
             if (end - start) >= (cls.MIN_RUN_RATIO * pitchY):
                 tiles.append((centerX, top + ((start + end - 1) / 2)))
         return tiles
-
-    @staticmethod
-    def _LongestRun(mask: np.ndarray) -> tuple[int, int]:
-        best = (0, 0)
-        start = None
-        for index, on in enumerate(list(mask) + [False]):
-            if on and (start is None):
-                start = index
-            elif (not on) and (start is not None):
-                if (index - start) > (best[1] - best[0]):
-                    best = (start, index)
-                start = None
-        return best
 
     # A tile under the cursor glows too (hover), so a second one is the selected tile.
     @staticmethod

@@ -196,7 +196,7 @@ class Teleportation:
     @staticmethod
     def ToNation(selectedNation):
         Logger.Log("+=+=+ Teleporting to a Nation +=+=+", LogLevel.DEBUG)
-        OpenByKey(MapNavigation.MAP_KEY, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
+        OpenByKey(Key.Map, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
         MapNavigation.OpenMapMenu()
         MapNavigation.ClickOnMapMenuOption(selectedNation)
         ZoomIn(App.ZOOM_MAX_AMOUNT)
@@ -218,7 +218,7 @@ class Teleportation:
     # to switch to it.
     @staticmethod
     def _OpenTeyvatMap():
-        OpenByKey(MapNavigation.MAP_KEY, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
+        OpenByKey(Key.Map, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
         if WaitSettled(AnyOf(MapNavigation.ABYSS_PILL, MapNavigation.THEATER_PILL), TEYVAT_MAP_CHECK_MS):
             return
         Logger.Log("Not on Teyvat's map -> switching through the map menu.", LogLevel.DEBUG)
@@ -262,7 +262,7 @@ class Teleportation:
     @staticmethod
     def ToStygianOnslaught():
         Logger.Log("+=+=+ Teleporting to Stygian Onslaught +=+=+", LogLevel.DEBUG)
-        OpenByKey(MapNavigation.MAP_KEY, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
+        OpenByKey(Key.Map, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
         MapNavigation.OpenMapMenu()
         MapNavigation.ClickOnMapMenuOption(Nation.MONDSTADT)
         WaitSettled(MapNavigation.MAP_ICON, UI_TIMEOUT_MS)
