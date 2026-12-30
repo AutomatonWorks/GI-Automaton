@@ -4,7 +4,7 @@ import traceback
 from automaton_commons.gui.overlay.OverlayNotice import OverlayNotice
 from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
-from automaton_commons.screen.navigation.ScreenNav import BackToScreen, ScreenNavError
+from automaton_commons.screen.navigation.ScreenNav import BackToScreen, IsInScreen, ScreenNavError
 from automaton_commons.utils.calendar.Reminder import Reminder
 from automaton_commons.utils.config.SettingsCache import SettingsCache
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
@@ -14,6 +14,7 @@ from automaton_commons.utils.storage.FileHelper import FileHelper
 from gi_automaton.suites.MacroSuites import MacroSuites
 from gi_automaton.utils.launch import FpsUnlockerConfig
 from gi_automaton.utils.reporting.Report import GlobalReport, Report
+from yorha.vision.PixelGroup import AnyOf
 
 # =======================================
 # Launcher core functions
@@ -28,6 +29,15 @@ class LauncherSuites(LauncherCore):
         from gi_automaton.ui_navigation.Game import Game
 
         return Game.UI.IN_GAME
+
+    # A run can end in Miliastra, whose lobby Esc never leaves.
+    @classmethod
+    def ReturnToWorld(cls) -> None:
+        from gi_automaton.miliastra.Miliastra import Miliastra
+
+        BackToScreen(AnyOf(cls.InGameScreen(), Miliastra.PAIMON_ICON), cls.BACK_LOOPS, cls.BACK_DELAY_MS, cls.BACK_STEP_MS)
+        if IsInScreen(Miliastra.PAIMON_ICON, 100):
+            Miliastra.LeaveMiliastra()
 
     @classmethod
     def GameExe(cls) -> str:

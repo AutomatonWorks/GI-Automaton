@@ -1,17 +1,22 @@
 import re
 
+from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import SendKey
 from automaton_commons.screen.capture.LibOCR import LibOCR
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.navigation.ScreenNav import IsInScreen
+from automaton_commons.screen.navigation.ScreenNav import (
+    UI_TIMEOUT_MS,
+    BackToScreen,
+    IsInScreen,
+    ScreenNavError,
+    WaitGone,
+)
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.config.IniValidator import IniValidator
-from automaton_commons.utils.config.SettingsCache import SettingsCache
 from automaton_commons.utils.diagnostics import Logger as LoggerModule
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.launch.GameCore import GameCore
-from automaton_commons.utils.storage.FileHelper import FileHelper
-from gi_automaton.Constants import Ini
+from automaton_commons.utils.login.AccountSettings import AccountSettings
 from gi_automaton.screen.Offset import Offset
 from gi_automaton.utils.hotkeys.Key import Key
 from gi_automaton.utils.reporting.Report import GlobalReport
@@ -28,6 +33,17 @@ from yorha.vision.PixelGroup import AllOf, AnyOf
 
 class Game(GameCore):
     REPORT = GlobalReport
+
+    # Values of the account's end_location
+    LOCATION_STYGIAN = 1
+    LOCATION_TRAIN = 2
+    LOCATION_MILIASTRA = 3
+    # Right after a teleport the game drops keys
+    ARRIVAL_MS = 1500
+    ARRIVAL_RETRY_MS = 1000
+    ARRIVAL_TRIES = 10
+    # Loading in or out of Miliastra shows the HUD, hides it for a few seconds and shows it again
+    HUD_BACK_MS = 10000
 
     class UI:
         # Cream arrow between the F key box and the selected interact prompt. It sits higher or lower with the
@@ -154,34 +170,98 @@ class Game(GameCore):
     def PrepareNextStep(cls) -> None:
         cls._LeaveMiliastra()
 
+    @staticmethod
+    def EndLocationChoice() -> int:
+        return IniValidator.ValidateNumberOption(AccountSettings.Read("end_location", 0), 3)
+
+    # Goes to the account's place on the map. A place it cannot reach is a failed item, the end screen still opens.
     @classmethod
-    def OpenEndScreen(cls) -> str:
+    def EndLocation(cls, location: int) -> None:
+        # Both import Game, so they are imported here
+        from gi_automaton.miliastra.Miliastra import Miliastra
+        from gi_automaton.teleport.Teleportation import Teleportation
+
+        trips = {
+            cls.LOCATION_STYGIAN: ("stygian", Teleportation.ToStygianOnslaught),
+            cls.LOCATION_TRAIN: ("train", Teleportation.ToTrain),
+        }
+        # The map teleports straight out of Miliastra, so only a run that stays has to leave it
+        if location not in trips:
+            cls._LeaveMiliastra()
+            return
+        place, teleport = trips[location]
+        try:
+            reached = teleport()
+        except RuntimeError as err:
+            Logger.Log(str(err), LogLevel.ERROR)
+            reached = False
+        if reached:
+            Sleep(cls.ARRIVAL_MS)
+            return
+        cls._ReportUnreached(place)
+        try:
+            BackToScreen(AnyOf(Game.UI.IN_GAME, Miliastra.PAIMON_ICON), 10, 500, 300)
+        except ScreenNavError as navErr:
+            GlobalReport.AddError(navErr)
+        cls._LeaveMiliastra()
+
+    @staticmethod
+    def _ReportUnreached(place: str) -> None:
+        GlobalReport.AddItem("failed", Locale.Get("navigation.couldnt_reach").format(
+            place=Locale.Get("navigation.label." + place)))
+
+    @classmethod
+    def _OpenPopularWonderlands(cls) -> str:
         # Miliastra imports Game, so it is imported here
         from gi_automaton.miliastra.Miliastra import Miliastra
 
-        confIniFile = FileHelper.GetConfFileLocation()
-        endScreen = IniValidator.ValidateNumberOption(
-            SettingsCache.Read(confIniFile, Ini.Config.Section.GAME, "end_screen", 0), 100)
+        if (not IsInScreen(Miliastra.PAIMON_ICON, 1000)) and IsInScreen(Game.UI.IN_GAME, 1000):
+            Miliastra.EnterMiliastra()
+            Sleep(cls.ARRIVAL_MS)
+        if not IsInScreen(Miliastra.PAIMON_ICON, cls.HUD_BACK_MS):
+            cls._ReportUnreached("miliastra")
+            return "InGame"
+        if cls._OpenFrom(Miliastra.PAIMON_ICON, Key.MWPopular) and IsInScreen(Miliastra.PopularMW.STAR, UI_TIMEOUT_MS):
+            return "Miliastra Popular Wonderlands"
+        return "InGame Miliastra"
 
-        if endScreen < 100:
-            cls._LeaveMiliastra()
+    # Pressed again only while the world is still up: a second press would close the screen it opened.
+    @classmethod
+    def _OpenFrom(cls, world, key: str) -> bool:
+        IsInScreen(world, cls.HUD_BACK_MS)
+        for attempt in range(1, cls.ARRIVAL_TRIES + 1):
+            Logger.Log(f"End screen: pressing {key}, try {attempt}", LogLevel.DEBUG)
+            SendKey(key)
+            if WaitGone(world, cls.ARRIVAL_RETRY_MS) and (not IsInScreen(world, cls.ARRIVAL_RETRY_MS)):
+                return True
+        Logger.Log("End screen: the world is still up, it did not open", LogLevel.ERROR)
+        return False
 
-        # MILIASTRA
-        match endScreen:
-            case 100:
-                # Advantages: None - Just the default
-                if (not IsInScreen(Miliastra.PAIMON_ICON, 1000)) and IsInScreen(Game.UI.IN_GAME, 1000):
-                    Miliastra.EnterMiliastra()
-                return "InGame Miliastra"
-            # TEYVAT
-            case 1:
-                # Advantages: Direct TP Access, Battery in view, Low CPU usage
-                SendKey(Key.Map)
-                return "Map"
-            case 2:
-                # Advantages: Event Information, Low CPU usage
-                SendKey(Key.Events)
-                return "Events"
-            case _:
-                # Advantages: None - Just the default
-                return "InGame"
+    # The account's end screen: 0 bag, 1 events, 2 map
+    @staticmethod
+    def EndScreenChoice() -> int:
+        return IniValidator.ValidateNumberOption(AccountSettings.Read("end_screen", 1), 2)
+
+    @classmethod
+    def OpenEndScreen(cls) -> str:
+        return cls.EndAt(cls.EndLocationChoice(), cls.EndScreenChoice())
+
+    @classmethod
+    def EndAt(cls, location: int, endScreen: int) -> str:
+        # Teyvat's screens do not open there, so Miliastra has an end screen of its own
+        if location == cls.LOCATION_MILIASTRA:
+            return cls._OpenPopularWonderlands()
+
+        cls.EndLocation(location)
+
+        if endScreen == 1:
+            # Advantages: Event Information, Low CPU usage
+            cls._OpenFrom(Game.UI.IN_GAME, Key.Events)
+            return "Event Screen"
+        if endScreen == 2:
+            # Advantages: Direct TP Access, Battery in view, Low CPU usage
+            cls._OpenFrom(Game.UI.IN_GAME, Key.Map)
+            return "Map"
+        # Advantages: Materials in view
+        cls._OpenFrom(Game.UI.IN_GAME, Key.Bag)
+        return "Bag"

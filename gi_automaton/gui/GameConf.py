@@ -56,6 +56,7 @@ MYRIAD_LANE_XS = tuple((100 + (200 * lane)) / 1200 for lane in range(6))
 MYRIAD_LANE_KEY_Y = 0.84
 
 DAILIES_AREA_DEFAULT = 0  # no dailies areas in Genshin
+MILIASTRA_LOCATION = 3  # end_location, it ends in Popular Wonderlands whatever the end screen
 
 ACCOUNT_NAME_KEY = "AccountName"
 # "" gates the associated UI off.
@@ -80,9 +81,6 @@ def GeneralSchema(
     accountChoices: list | None = None,
     strings: dict | None = None,
 ) -> list[SettingTab]:
-    def Gt(key: str, default: str) -> str:
-        return T(strings, f"general_settings.{key}", default)
-
     return GeneralTabs(
         CONF,
         strings,
@@ -97,28 +95,6 @@ def GeneralSchema(
             "hotkeys also change this."
         ),
         launchExtras=[_FpsUnlockerSetting(strings), *XxmiSettings(strings)],
-        automatonSections=[
-            LabeledSection(
-                "GameSettings",
-                Gt("section_game", "GameSettings"),
-                ChoiceSetting(
-                    "end_screen",
-                    Gt("end_screen.label", "End screen"),
-                    [
-                        [0, Gt("end_screen.option_ingame", "In game")],
-                        [1, Gt("end_screen.option_map", "Map")],
-                        [2, Gt("end_screen.option_events", "Events")],
-                        [100, Gt("end_screen.option_miliastra", "Miliastra")],
-                    ],
-                    default=CONF.Default("GameSettings", "end_screen"),
-                    fill=True,
-                    help=Gt(
-                        "end_screen.help",
-                        "Where a big macro combination leaves you when it finishes.",
-                    ),
-                ),
-            ),
-        ],
     )
 
 
@@ -249,6 +225,37 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
     ]
 
 
+def EndSettings(strings: dict | None = None) -> list[Setting]:
+    def At(key: str, default: str) -> str:
+        return T(strings, f"account_settings.{key}", default)
+
+    endLocation = ChoiceSetting(
+        "end_location",
+        At("end_location.label", "End location"),
+        [
+            [0, At("end_location.option_current", "Current location")],
+            [1, At("end_location.option_stygian", "Stygian")],
+            [2, At("end_location.option_train", "Snezhnaya train")],
+            [MILIASTRA_LOCATION, At("end_location.option_miliastra", "Miliastra")],
+        ],
+        default=ACCOUNTS.Default("Account", "end_location"),
+        help=At("end_location.help", "Place to finish at. Miliastra ends in Popular Wonderlands."),
+    )
+    endScreen = ChoiceSetting(
+        "end_screen",
+        At("end_screen.label", "End screen"),
+        [
+            [1, At("end_screen.option_events", "Events")],
+            [0, At("end_screen.option_bag", "Bag")],
+            [2, At("end_screen.option_map", "Map")],
+        ],
+        default=ACCOUNTS.Default("Account", "end_screen"),
+        help=At("end_screen.help", "Screen to finish on."),
+        fixedWhen=("end_location", MILIASTRA_LOCATION, At("end_screen.option_popular", "Popular Wonderlands")),
+    )
+    return [endLocation, endScreen]
+
+
 def _MiliastraGroup(At: Callable[[str, str], str]) -> SettingGroup:
     farmMiliastraExp = BoolSetting(
         "FarmMiliastraExp",
@@ -343,6 +350,7 @@ def AccountSchema(
     return [
         Group("", [accountName, mail], [server, password], [uid]),
         Group(At("group.dailies", "Dailies"), [bench, kath], [forge]),
+        Group(At("group.run", "Run options"), EndSettings(strings)),
         _MiliastraGroup(At),
         _MyriadGroup(At),
     ]

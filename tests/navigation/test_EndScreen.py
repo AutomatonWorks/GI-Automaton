@@ -2,33 +2,110 @@ import pytest
 
 from automaton_commons.utils.launch import GameCore as CoreModule
 from gi_automaton.miliastra.Miliastra import Miliastra
+from gi_automaton.teleport.Teleportation import Teleportation
 from gi_automaton.ui_navigation import Game as module
 from gi_automaton.ui_navigation.Game import Game
 
+KEYS = {"Bag": "bag", "Map": "map", "Events": "events", "MWPopular": "popular"}
 
-@pytest.mark.parametrize(("isFollowed", "setting", "inMiliastra", "expected"), [
-    (False, 0, False, []),
-    (False, 1, False, ["map"]),
-    (False, 2, True, ["leave", "events"]),
-    (False, 100, False, ["enter"]),
-    (False, 100, True, []),
-    (True, 1, False, []),
-    (True, 1, True, ["leave"]),
-    (True, 100, True, ["leave"]),
-])
-def test_TheEndScreenOpensOnlyWhenTheQueueLeavesTheGame(monkeypatch, isFollowed, setting, inMiliastra, expected):
-    done, statuses = [], []
-    monkeypatch.setattr(module, "Key", type("Key", (), {"Map": "map", "Events": "events"}))
+
+@pytest.fixture
+def run(monkeypatch):
+    """Ends a run as the account's settings say; returns what was done and what the report calls failed."""
+    state = {"done": [], "failed": [], "statuses": [], "slept": [], "blinks": 0, "gone": True, "stygian": True, "enters": True}
+    done = state["done"]
+
+    def isInScreen(screen, _delay):
+        if screen is Miliastra.PopularMW.STAR:
+            return True
+        if done and (done[-1] in KEYS.values()):  # the end screen covers the HUD, unless its key was dropped
+            return state["blinks"] > 0 and bool(state.update(blinks=state["blinks"] - 1) or True)
+        entered = state["enters"] and ("enter" in done)
+        return ((state["inMiliastra"] and ("leave" not in done)) or entered) == (screen is Miliastra.PAIMON_ICON)
+
+    def toStygian():
+        done.append("stygian")
+        if isinstance(state["stygian"], Exception):
+            raise state["stygian"]
+        return state["stygian"]
+
+    monkeypatch.setattr(module, "Key", type("Key", (), KEYS))
     monkeypatch.setattr(module, "SendKey", done.append)
-    monkeypatch.setattr(module, "Sleep", lambda _ms: None)
-    monkeypatch.setattr(module, "IsInScreen", lambda screen, _delay: inMiliastra == (screen is Miliastra.PAIMON_ICON))
-    monkeypatch.setattr(module.SettingsCache, "Read", lambda *_args: setting)
-    monkeypatch.setattr(module.FileHelper, "GetConfFileLocation", lambda: "")
+    monkeypatch.setattr(module, "WaitGone", lambda *_args: state["gone"])
+    monkeypatch.setattr(module, "BackToScreen", lambda *_args: done.append("back"))
+    monkeypatch.setattr(module, "Sleep", state["slept"].append)
+    monkeypatch.setattr(module, "IsInScreen", isInScreen)
+    monkeypatch.setattr(module.Locale, "Get", lambda key: "{place}" if (key == "navigation.couldnt_reach") else key)
+    monkeypatch.setattr(module.GlobalReport, "AddItem", lambda _status, name: state["failed"].append(name))
     monkeypatch.setattr(Miliastra, "LeaveMiliastra", lambda: done.append("leave"))
     monkeypatch.setattr(Miliastra, "EnterMiliastra", lambda: done.append("enter"))
+    monkeypatch.setattr(Teleportation, "ToStygianOnslaught", staticmethod(toStygian))
+    monkeypatch.setattr(Teleportation, "ToTrain", staticmethod(lambda: done.append("train") or True))
     monkeypatch.setattr(CoreModule.Logger, "Log", lambda *_args: None)
-    monkeypatch.setattr(CoreModule.RemoteRuns, "IsFollowed", lambda: isFollowed)
-    monkeypatch.setattr(CoreModule.FileHelper, "WriteEndStatus", statuses.append)
-    Game.EndScreen("error")
-    assert done == expected
-    assert statuses == ["error"]
+    monkeypatch.setattr(CoreModule.FileHelper, "WriteEndStatus", state["statuses"].append)
+
+    def end(location=0, screen=1, inMiliastra=False, isFollowed=False):
+        state["inMiliastra"] = inMiliastra
+        settings = {"end_location": location, "end_screen": screen}
+        monkeypatch.setattr(module.AccountSettings, "Read", lambda key, _default: settings[key])
+        monkeypatch.setattr(CoreModule.RemoteRuns, "IsFollowed", lambda: isFollowed)
+        Game.EndScreen("error")
+        assert state["statuses"] == ["error"]
+        return done
+
+    end.state = state
+    return end
+
+
+@pytest.mark.parametrize(("location", "screen", "inMiliastra", "expected"), [
+    (0, 0, False, ["bag"]),
+    (0, 1, True, ["leave", "events"]),
+    (0, 2, False, ["map"]),
+    (1, 0, False, ["stygian", "bag"]),
+    (1, 2, True, ["stygian", "map"]),
+    (2, 1, True, ["train", "events"]),
+    (3, 1, False, ["enter", "popular"]),
+    (3, 1, True, ["popular"]),
+])
+def test_ARunEndsAtItsLocationAndThenOnItsScreen(run, location, screen, inMiliastra, expected):
+    assert run(location, screen, inMiliastra) == expected
+    assert run.state["failed"] == []
+
+
+@pytest.mark.parametrize(("location", "inMiliastra", "expected"), [(1, False, []), (1, True, ["leave"]), (3, True, ["leave"])])
+def test_AQueueThatGoesOnInTheGameSkipsBoth(run, location, inMiliastra, expected):
+    assert run(location, 1, inMiliastra, isFollowed=True) == expected
+
+
+@pytest.mark.parametrize("result", [False, module.ScreenNavError("no map")])
+def test_AnUnreachedLocationIsReportedAndTheScreenStillOpens(run, result):
+    run.state["stygian"] = result
+    assert run(1, 0) == ["stygian", "back", "bag"]
+    assert run.state["failed"] == ["navigation.label.stygian"]
+
+
+def test_MiliastraThatDoesNotOpenIsReported(run):
+    run.state["enters"] = False
+    assert run(3) == ["enter"]
+    assert run.state["failed"] == ["navigation.label.miliastra"]
+
+
+def test_TheScreenKeyIsPressedAgainWhileTheWorldStaysUp(run):
+    run.state["gone"] = False
+    assert run(0, 2) == ["map"] * Game.ARRIVAL_TRIES
+
+
+@pytest.mark.parametrize(("location", "waits"), [(0, []), (1, [Game.ARRIVAL_MS]), (3, [Game.ARRIVAL_MS])])
+def test_OnlyATripIsGivenTimeBeforeTheFirstPress(run, location, waits):
+    run(location)
+    assert run.state["slept"] == waits
+
+
+def test_AnUnreachedLocationFromMiliastraLeavesItForTheScreen(run):
+    run.state["stygian"] = False
+    assert run(1, 0, inMiliastra=True) == ["stygian", "back", "leave", "bag"]
+
+
+def test_AWorldThatOnlyBlinkedIsPressedAgain(run):
+    run.state["blinks"] = 1
+    assert run(0, 1) == ["events", "events"]

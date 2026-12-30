@@ -19,6 +19,7 @@ from gi_automaton.miliastra.Miliastra import Miliastra
 from gi_automaton.ui_navigation.Bag import Bag
 from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.ui_navigation.MapNavigation import MapNavigation
+from gi_automaton.ui_navigation.TrainIcon import TrainIcon
 from gi_automaton.utils.hotkeys.Key import Key
 from gi_automaton.utils.reporting.Report import GlobalReport
 from yorha import Sleep
@@ -43,6 +44,9 @@ MOVE_BACK_MORE_MS = 1000
 TEYVAT_MAP_CHECK_MS = 500
 # How long a click on a map spot waits for its teleport panel before clicking again
 PANEL_RETRY_MS = 2000
+WAYPOINT_TRIES = 4
+# How long a freshly opened map gets to list the train before the trip goes through Snezhnaya
+TRAIN_CHECK_MS = 1500
 
 
 class Teleportation:
@@ -204,8 +208,7 @@ class Teleportation:
         if selectedNation in MapNavigation.KATH_SINGLE_OPTION:
             Teleportation._ClickUntilPanel(waypoint)
         else:
-            Click(waypoint)
-            Teleportation._ClickUntilPanel(MapNavigation.Teleport.FIRST_OPTION)
+            Teleportation._ClickWaypointInList(waypoint)
         if not MapNavigation.TpPossible():
             Logger.Log("Teleport not possible in this Nation.", LogLevel.DEBUG)
             return False
@@ -226,10 +229,23 @@ class Teleportation:
         MapNavigation.ClickOnMapMenuOption(Nation.MONDSTADT)
         WaitSettled(MapNavigation.MAP_ICON, UI_TIMEOUT_MS)
 
+    # A waypoint among others opens a list first. The game can miss either click or the zoom before them,
+    # so all are repeated.
+    @staticmethod
+    def _ClickWaypointInList(waypoint) -> bool:
+        for attempt in range(1, WAYPOINT_TRIES + 1):
+            Logger.Log(f"Clicking the waypoint, try {attempt}", LogLevel.DEBUG)
+            Click(waypoint)
+            Click(MapNavigation.Teleport.FIRST_OPTION)
+            if IsInScreen(MapNavigation.Teleport.CONFIRM, PANEL_RETRY_MS):
+                return True
+            ZoomIn(App.ZOOM_MAX_AMOUNT)
+        return False
+
     # Clicks a map spot until its teleport panel shows
     @staticmethod
-    def _ClickUntilPanel(target) -> bool:
-        return ClickUntil(target, MapNavigation.Teleport.CONFIRM, PANEL_RETRY_MS, timeout=UI_TIMEOUT_MS, raiseOnTimeout=False)
+    def _ClickUntilPanel(target, panel=MapNavigation.Teleport.CONFIRM) -> bool:
+        return ClickUntil(target, panel, PANEL_RETRY_MS, timeout=UI_TIMEOUT_MS, raiseOnTimeout=False)
 
     # The selected point's panel teleports on the Interact key, no need to move to its button
     @staticmethod
@@ -258,9 +274,10 @@ class Teleportation:
         if Teleportation._ClickUntilPanel(MapNavigation.THEATER_PILL):
             Teleportation._TeleportFromPanel()
 
-    # Stygian_1 is a spot on the map seen from Mondstadt, so the map menu is always needed to centre it there
+    # Stygian_1 is a spot on the map seen from Mondstadt, so the map menu is always needed to centre it there.
+    # True once the world is back after the teleport.
     @staticmethod
-    def ToStygianOnslaught():
+    def ToStygianOnslaught() -> bool:
         Logger.Log("+=+=+ Teleporting to Stygian Onslaught +=+=+", LogLevel.DEBUG)
         OpenByKey(Key.Map, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
         MapNavigation.OpenMapMenu()
@@ -268,4 +285,44 @@ class Teleportation:
         WaitSettled(MapNavigation.MAP_ICON, UI_TIMEOUT_MS)
         ZoomOut(App.ZOOM_MAX_AMOUNT)
         Teleportation._ClickUntilPanel(MapNavigation.Teleport.Stygian_1)
-        Teleportation._TeleportFromPanel()
+        return Teleportation._ArriveFromPanel()
+
+    # True once the world is back after the teleport
+    @staticmethod
+    def _ArriveFromPanel(panel=MapNavigation.Teleport.CONFIRM) -> bool:
+        if not WaitSettled(panel, UI_TIMEOUT_MS):
+            return False
+        SendKey(Key.Interact)
+        WaitGone(MapNavigation.MAP_ICON, UI_TIMEOUT_MS)
+        return WaitSettled(Game.UI.IN_GAME, LOAD_TIMEOUT_MS)
+
+    # The map always lists the train while in Snezhnaya, elsewhere only sometimes.
+    @staticmethod
+    def ToTrain() -> bool:
+        Logger.Log("+=+=+ Teleporting to the train +=+=+", LogLevel.DEBUG)
+        trainPanel = MapNavigation.Teleport.TRAIN_PANEL
+        if Teleportation._OpenTrainPanel(TRAIN_CHECK_MS):
+            return Teleportation._ArriveFromPanel(trainPanel)
+        Logger.Log("The map does not list the train -> going to Snezhnaya first.", LogLevel.DEBUG)
+        if not Teleportation.ToNation(Nation.SNEZHNAYA):
+            return False
+        Teleportation._OpenMapOnArrival()
+        return Teleportation._OpenTrainPanel(UI_TIMEOUT_MS) and Teleportation._ArriveFromPanel(trainPanel)
+
+    # The game drops keys right after a load, so the key is pressed again while the world is still up.
+    @staticmethod
+    def _OpenMapOnArrival() -> None:
+        Sleep(Game.ARRIVAL_MS)
+        IsInScreen(Game.UI.IN_GAME, Game.HUD_BACK_MS)
+        for attempt in range(1, Game.ARRIVAL_TRIES + 1):
+            if IsInScreen(Game.UI.IN_GAME, 1):
+                Logger.Log(f"Opening the map after the teleport, try {attempt}", LogLevel.DEBUG)
+                SendKey(Key.Map)
+            if IsInScreen(MapNavigation.MAP_ICON, Game.ARRIVAL_RETRY_MS):
+                return
+
+    @staticmethod
+    def _OpenTrainPanel(timeout: int) -> bool:
+        OpenByKey(Key.Map, MapNavigation.MAP_ICON, AnyOf(Game.UI.IN_GAME, Game.UI.IN_TEAPOT, Miliastra.PAIMON_ICON), 5000, 25, 25)
+        spot = TrainIcon.Wait(timeout)
+        return (spot is not None) and Teleportation._ClickUntilPanel(spot, MapNavigation.Teleport.TRAIN_PANEL)

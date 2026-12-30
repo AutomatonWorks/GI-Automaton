@@ -4,10 +4,12 @@ from automaton_commons.i18n import Locale as LocaleModule
 from automaton_commons.utils.storage import FileHelper as FileHelperModule
 from automaton_commons.utils.storage.FileHelper import FileHelper
 from gi_automaton import Constants
+from gi_automaton.gui import NavigationMenu as module
 from gi_automaton.gui.MacroMenu import SectionsJson
-from gi_automaton.gui.NavigationMenu import NavigationMenu
+from gi_automaton.gui.NavigationMenu import DevMode, NavigationMenu
 from gi_automaton.i18n.Lang_en import Lang_en
 from gi_automaton.teleport.Teleportation import LOBBY_MILIASTRA, LOBBY_TEAPOT
+from gi_automaton.ui_navigation.Game import Game
 
 
 @pytest.fixture(autouse=True)
@@ -17,6 +19,7 @@ def giStrings(tmp_path, monkeypatch):
     monkeypatch.setattr(FileHelperModule, "App", Constants.App)
     monkeypatch.setattr(FileHelperModule, "Ini", Constants.Ini)
     monkeypatch.setattr(FileHelper, "dataDir", str(tmp_path))
+    monkeypatch.setattr(DevMode, "IsEnabled", lambda: False)
 
 
 def _Lobbies(currentLobby):
@@ -27,7 +30,7 @@ def test_CurrentLobbyIsNamedAndItsButtonDisabled():
     lobbies = _Lobbies(LOBBY_TEAPOT)
     assert lobbies["note"] == "Currently in: Teapot"
     assert [(item["label"], item["enabled"]) for item in lobbies["items"]] == [
-        ("Teyvat", True), ("Teapot", False), ("Miliastra", True)]
+        ("Teyvat", True), ("Train", True), ("Teapot", False), ("Miliastra", True)]
 
 
 def test_InAMenuDisablesNothing():
@@ -40,3 +43,26 @@ def test_OnlyTheLobbiesCarryANote():
     sections = SectionsJson(NavigationMenu.Sections(LOBBY_MILIASTRA))
     assert [section["note"] for section in sections[1:]] == ["", ""]
     assert all(item["enabled"] for section in sections[1:] for item in section["items"])
+
+
+def test_TheEndScreenButtonIsOnlyThereInDevMode(monkeypatch):
+    def Labels():
+        return [item["label"] for section in SectionsJson(NavigationMenu.Sections()) for item in section["items"]]
+
+    assert ("Train" in Labels()) and ("End screen" not in Labels())
+    monkeypatch.setattr(DevMode, "IsEnabled", lambda: True)
+    assert Labels()[-1] == "End screen"
+
+
+@pytest.mark.parametrize(("reply", "ended"), [
+    ({"ok": 1, "values": {"end_location": 2, "end_screen": 0}}, [(2, 0)]), ({"ok": 0, "values": {}}, []), ("", [])])
+def test_TheEndScreenButtonAsksFirstAndEndsThere(monkeypatch, reply, ended):
+    asked, done = [], []
+    monkeypatch.setattr(module.GuiBridge, "RequestWhileShown", lambda _type, data: asked.append(data["values"]) or reply)
+    monkeypatch.setattr(module, "ActivateGame", lambda: None)
+    monkeypatch.setattr(module.StatusOverlay, "RunMacro", lambda _label, action: action())
+    monkeypatch.setattr(Game, "EndLocationChoice", lambda: 1)
+    monkeypatch.setattr(Game, "EndScreenChoice", lambda: 2)
+    monkeypatch.setattr(Game, "EndAt", lambda location, screen: done.append((location, screen)))
+    module._AskEndScreen()
+    assert (asked, done) == ([{"end_location": 1, "end_screen": 2}], ended)

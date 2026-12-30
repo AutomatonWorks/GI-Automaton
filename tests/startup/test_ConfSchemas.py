@@ -2,12 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from automaton_gui.config.Inischema import Update
+from automaton_gui.config.Inischema import FindSchema, LoadSchema, Update
 from automaton_gui.preview.Fakes import FAKE_LANGUAGE_DEFAULT, FAKE_LANGUAGES, FAKE_LAUNCH_MODES
 from automaton_gui.runtime import Game as game_conf
 from automaton_gui.screens.settings.schema.ConfCommon import GeneralEditor, KeybindsEditor
 from automaton_gui.screens.settings.schema.IniFile import IniRead
 from automaton_gui.screens.settings.schema.SharedSettings import LOG_LEVELS
+from gi_automaton.gui import GameConf as GameConfModule
 from gi_automaton.gui.GameConf import GeneralSchema, KeybindsSchema
 from gi_automaton.types.LaunchOption import LaunchOption
 from gi_automaton.utils.hotkeys.Key import Key, _KeyProperty
@@ -32,7 +33,6 @@ def test_GeneralDefaults(qapp, tmp_path):
     editor = _General(tmp_path / "g.conf")
     assert editor._controls["General.log_level"].currentText() == game_conf.CONF.Default("General", "log_level")
     assert editor._controls["General.show_report"].isChecked()
-    assert editor._controls["GameSettings.end_screen"].currentData() == 0
     # the conf starts on "Ask every time"
     assert editor._controls["General.launchMode"].currentData() == game_conf.CONF.Default("General", "launchMode")
 
@@ -42,14 +42,11 @@ def test_GeneralRoundTripsToConf(qapp, tmp_path):
     editor = _General(conf)
     editor._controls["General.log_level"].setCurrentIndex(LOG_LEVELS.index("DEBUG"))
     editor._controls["General.show_report"].setChecked(False)
-    endScreen = editor._controls["GameSettings.end_screen"]
-    endScreen.setCurrentIndex(endScreen.findData(100))  # Miliastra
     editor._controls["General.launchMode"].setCurrentIndex(0)  # open_game
     editor.Save()
 
     assert IniRead(conf, "General", "log_level") == "DEBUG"
     assert IniRead(conf, "General", "show_report") == "0"
-    assert IniRead(conf, "GameSettings", "end_screen") == "100"
     assert IniRead(conf, "General", "launchMode") == "open_game"
 
 
@@ -172,6 +169,23 @@ def test_OldConfKeepsAnUnknownLaunchModeForTheMenuToCatch(tmp_path):
     conf.write_text("[Meta]\nversion=13\n\n[General]\nlaunchMode=42\n", encoding="utf-8")
     Update(game_conf.CONF, conf, "Genshin-Automaton")
     assert IniRead(conf, "General", "launchMode") == "42"
+
+
+@pytest.mark.parametrize("old, screen, location", [("0", "", ""), ("1", "2", ""), ("2", "1", ""), ("100", "", "3")])
+def test_TheOldEndScreenMovesToEveryAccount(tmp_path, old, screen, location):
+    files = LoadSchema(FindSchema(GameConfModule.__file__)).FILES
+    conf, accounts = tmp_path / "old.conf", tmp_path / "Accounts.ini"
+    conf.write_text(f"[Meta]\nversion=15\n\n[General]\nactiveAccount=5\n\n[GameSettings]\nend_screen={old}\n",
+                    encoding="utf-8")
+    accounts.write_text("[Meta]\nversion=1\n\n[Accounts]\nnextId=3\n\n[Account0]\nmail=a\n\n[Account2]\nmail=b\n",
+                        encoding="utf-8")
+    Update(files["conf"], conf, "Genshin-Automaton")
+    Update(files["accounts"], accounts, "Genshin-Automaton")
+    assert "GameSettings" not in conf.read_text(encoding="utf-8")
+    for slot in (0, 2, 5):
+        assert IniRead(accounts, f"Account{slot}", "end_screen", "") == screen
+        assert IniRead(accounts, f"Account{slot}", "end_location", "") == location
+    assert IniRead(accounts, "Accounts", "nextId") == "3"
 
 
 def test_NewConfOpensTheLaunchMenu(tmp_path):

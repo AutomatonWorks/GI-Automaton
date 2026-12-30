@@ -4,8 +4,10 @@ from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import ActivateGame
+from automaton_commons.utils.diagnostics.DevMode import DevMode
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.Constants import Nation
+from gi_automaton.gui import GameConf
 from gi_automaton.gui.ConfigPayload import ConfigBlock
 from gi_automaton.gui.MacroMenu import SectionsJson
 
@@ -23,6 +25,31 @@ def _ToKath():
 def _OpenCraftingBench():
     from gi_automaton.dailies.CraftingBench import CraftingBench
     return CraftingBench.OpenCraftingBenchFromAnywhere()
+
+
+# Asks where to end, starting from the active account's choices, and saves nothing.
+def _AskEndScreen():
+    from gi_automaton.ui_navigation.Game import Game
+    strings = GuiBridge.Strings()
+    label = Locale.Get("navigation.label.end_screen")
+    reply = GuiBridge.RequestWhileShown("show_options", {
+        "title": label, "settings": GameConf.EndSettings(strings), "strings": strings,
+        "values": {"end_location": Game.EndLocationChoice(), "end_screen": Game.EndScreenChoice()},
+    })
+    if (reply == "") or (not reply.get("ok")):
+        return
+    values = reply["values"]
+    ActivateGame()
+    StatusOverlay.RunMacro(label, lambda: _EndScreen(values["end_location"], values["end_screen"]))
+
+
+# Ends like a run; the report window opens only when a place was not reached.
+def _EndScreen(location: int, endScreen: int):
+    from gi_automaton.ui_navigation.Game import Game
+    Game.REPORT.Clear()
+    Game.EndAt(location, endScreen)
+    if Game.REPORT.message:
+        Game.REPORT.EndReport()
 
 
 def _Run(label: str, action):
@@ -53,12 +80,15 @@ class NavigationMenu:
         abyss = Locale.Get("navigation.label.abyss")
         theater = Locale.Get("navigation.label.theater")
         stygian = Locale.Get("navigation.label.stygian")
+        train = Locale.Get("navigation.label.train")
+        endScreen = Locale.Get("navigation.label.end_screen")
         here = Locale.Get("navigation.label." + currentLobby) if currentLobby else None
         note = Locale.Get("navigation.currently_in").format(place=here) if here else Locale.Get("navigation.in_a_menu")
-        return [
-            {"title": Locale.Get("navigation.section.lobbies"), "cols": 3, "disabled": (here,),
+        sections = [
+            {"title": Locale.Get("navigation.section.lobbies"), "cols": 4, "disabled": (here,),
              "note": note, "items": [
                 (teyvat, _Run(teyvat, lambda: _Teleportation().TeyvatVisit())),
+                (train, _Run(train, lambda: _Teleportation().ToTrain())),
                 (teapot, _Run(teapot, lambda: _Teleportation().TeapotVisit())),
                 (miliastra, _Run(miliastra, lambda: _Teleportation().MiliastraVisit())),
             ]},
@@ -73,6 +103,11 @@ class NavigationMenu:
                 (stygian, _Run(stygian, lambda: _Teleportation().ToStygianOnslaught())),
             ]},
         ]
+        if DevMode.IsEnabled():
+            sections.append({"title": Locale.Get("navigation.section.dev"), "cols": 3, "items": [
+                (endScreen, _AskEndScreen),
+            ]})
+        return sections
 
     # Open the Python navigation menu (blocking) and teleport where the user picks.
     @classmethod

@@ -3,7 +3,18 @@ their defaults are defined. automaton_gui/config/Inischema.py keeps every user's
 in step with this at startup. A file's version goes up only for a change that
 needs migrations, which are listed under that version."""
 
-from automaton_gui.config.Inischema import DeleteKey, IniFile, Key, MapValue, MoveKey, RenameKey, Section, SetKey
+from automaton_gui.config.Inischema import (
+    DeleteKey,
+    DeleteSection,
+    IniData,
+    IniFile,
+    Key,
+    MapValue,
+    MoveKey,
+    RenameKey,
+    Section,
+    SetKey,
+)
 from automaton_gui.config.SharedKeys import (
     SETUP_DONE_KEY,
     BackupKeys,
@@ -20,8 +31,29 @@ from automaton_gui.config.SharedKeys import (
     XxmiKeys,
 )
 
+# The end screen moved from the conf to the accounts file, which is updated right after it.
+# 0, in game, is no longer offered: those accounts get the default.
+OLD_END_SCREENS = {"1": ("end_screen", "2"), "2": ("end_screen", "1"), "100": ("end_location", "3")}
+_movedEndScreen = {}
+
+
+def _TakeEndScreen(conf: IniData) -> None:
+    moved = OLD_END_SCREENS.get(conf.Get("GameSettings", "end_screen"))
+    if moved is not None:
+        _movedEndScreen["key"], _movedEndScreen["value"] = moved
+        _movedEndScreen["active"] = "Account" + (conf.Get("General", "activeAccount") or "0")
+
+
+def _GiveEndScreen(accounts: IniData) -> None:
+    if not _movedEndScreen:
+        return
+    # the active one too: without a saved account its section may not exist yet
+    for section in [*accounts.Matching("Account*"), _movedEndScreen["active"]]:
+        accounts.AddIfMissing(section, _movedEndScreen["key"], _movedEndScreen["value"])
+
+
 CONF = IniFile(
-    version=15,
+    version=16,
     header="### DO NOT put comments after the value ###",
     sections=[
         Section("General", [
@@ -46,12 +78,6 @@ CONF = IniFile(
             Key("activeAccount", 0, "Which account the automaton runs as. Value: 0-9"),
             *RemoteKeys(),
             *SetupKeys(),
-        ]),
-        Section("GameSettings", [
-            Key("end_screen", 0, r"""
-                After a big Macro Combination, you will end in the selected Screen
-                TEYVAT:    Ingame: 0   | Map: 1 | Events: 2
-                MILIASTRA: Ingame: 100"""),
         ]),
         Section("GameKeySettings", [
             Key("characters_key", "c"),
@@ -248,12 +274,14 @@ CONF = IniFile(
         })],
         # hold-to-loot follows the Interact key instead of a key of its own
         15: [DeleteKey("HotkeySettings", "LootHoldHK")],
+        # end_screen is per account now, in Accounts.ini like ZZZ
+        16: [_TakeEndScreen, DeleteSection("GameSettings")],
     },
 )
 
 
 ACCOUNTS = IniFile(
-    version=1,
+    version=2,
     header=r"""
         List of accounts that you want to use in the account switcher
 
@@ -268,12 +296,15 @@ ACCOUNTS = IniFile(
             Key("CraftingBenchNation", 0, "Which crafting bench crafts the resin, as a Nation id. 0 = disabled"),
             Key("KathNation", 1, "Which Katheryne claims the dailies, as a Nation id. 0 = disabled"),
             Key("ForgeNation", 0, "Which forge crafts the ore, as a Nation id. 0 = disabled"),
+            Key("end_location", 0, "Place to finish at. 0 = current location, 1 = Stygian, 2 = Snezhnaya train, 3 = Miliastra"),
+            Key("end_screen", 1, "Screen to finish on. 0 = bag, 1 = events, 2 = map"),
             Key("FarmMiliastraExp", 1, "Farm the weekly Miliastra EXP. 0 = never"),
             Key("MyriadMisses", 0, "Notes the Myriad Melodies bot misses on purpose in each song. 0 = full clear"),
             Key("MyriadMissesExtra", 0, "Up to this many more misses per song, picked at random. 0 = always MyriadMisses"),
         ], repeated=True),
         Section("Accounts", [Key("nextId", 0)]),
     ],
+    migrations={2: [_GiveEndScreen]},
 )
 
 SAV = IniFile(

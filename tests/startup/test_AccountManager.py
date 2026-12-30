@@ -19,10 +19,19 @@ def test_LoginServerAndNationsAreTheAccountFields(qapp, tmp_path):
         "Account0.CraftingBenchNation",
         "Account0.KathNation",
         "Account0.ForgeNation",
+        "Account0.end_location",
+        "Account0.end_screen",
         "Account0.FarmMiliastraExp",
         "Account0.MyriadMisses",
         "Account0.MyriadMissesExtra",
     ]
     assert editor._controls["Account0.Server"].currentData() == "europe"
+    assert editor._controls["Account0.end_screen"].currentData() == 1
+    location, screen = editor._controls["Account0.end_location"], editor._controls["Account0.end_screen"]
+    assert (location.currentData() == 0) and screen.isEnabled()
+    location.setCurrentIndex(location.findData(3))  # Miliastra
+    assert (not screen.isEnabled()) and (screen.ShownText() == "Popular Wonderlands")
+    location.setCurrentIndex(location.findData(1))  # Stygian
+    assert screen.isEnabled() and (screen.ShownText() == "Events")
     leftOut = [name for name, control in editor._controls.items() if control.window() is not editor.window()]
     assert leftOut == []

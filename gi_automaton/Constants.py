@@ -5,7 +5,7 @@
 class App:
     name = "Genshin-Automaton"
     gameExecutable = "GenshinImpact.exe"
-    minCommons = "2.79.47"
+    minCommons = "2.82.1"
     # GitHub repo whose releases carry the exe (updates.AppUpdater)
     releaseRepo = "AutomatonWorks/GI-Automaton"
     ZOOM_AMOUNT = 70
@@ -27,7 +27,6 @@ class Ini:
 
         class Section:
             GENERAL = "General"
-            GAME = "GameSettings"
             EVENT_REMINDERS = "EventReminders"
             GAME_KEYS = "GameKeySettings"
             HOTKEYS = "HotkeySettings"

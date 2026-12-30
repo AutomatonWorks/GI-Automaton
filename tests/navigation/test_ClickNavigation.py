@@ -101,3 +101,16 @@ def test_PillClickWaitsForThePanelAndAMissSkipsTheTeleport(monkeypatch):
 
     assert [call[0] for call in calls] == ["until"]
     assert calls[0][1][:2] == (MapNavigation.ABYSS_PILL, MapNavigation.Teleport.CONFIRM)
+
+
+def test_AWaypointInAListIsClickedAgainWhenItsPanelStaysAway(monkeypatch):
+    calls = []
+    shown = iter([False, True])
+    monkeypatch.setattr(TeleportationModule.Logger, "Log", lambda *args: None)
+    monkeypatch.setattr(TeleportationModule, "Click", calls.append)
+    monkeypatch.setattr(TeleportationModule, "ZoomIn", lambda _amount: calls.append("zoom"))
+    monkeypatch.setattr(TeleportationModule, "IsInScreen", lambda *args: next(shown))
+
+    assert Teleportation._ClickWaypointInList("waypoint")
+    clicks = ["waypoint", MapNavigation.Teleport.FIRST_OPTION]
+    assert calls == [*clicks, "zoom", *clicks]

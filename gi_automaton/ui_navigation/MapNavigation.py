@@ -1,16 +1,19 @@
 from automaton_commons.LibCommon import Click, ClickUntil, ClickWhile, GridCell
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.navigation.ScreenNav import SETTLE_MS, UI_TIMEOUT_MS, WaitSettled
+from automaton_commons.screen.navigation.ScreenNav import UI_TIMEOUT_MS, WaitSettled
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.diagnostics import Logger as LoggerModule
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.Constants import Nation
 from gi_automaton.screen.Offset import Offset
 from yorha import Sleep
+from yorha.vision.PixelGroup import AnyOf
 
 # How long a click waits for the map menu to open, and for the screen it clicked to go away, before clicking again
 MENU_RETRY_MS = 1500
 MENU_GONE_MS = 2000
+# The menu is gone before the picked map has loaded, and a zoom or click in between is lost
+MAP_LOAD_MS = 500
 
 # =======================================
 # Map Navigation Functions
@@ -63,6 +66,12 @@ class MapNavigation:
             Resolution.FHD: [2036, 1009, Offset.LEFT],
             Resolution.QHD: [2743, 1349, Offset.LEFT],
         })
+        # Tip of the pin on "Go to the train": the shooting range button pushes it to the right
+        TRAIN_CONFIRM = PixelDef("0xFFCC33", Position.R, AspectRatio.U, "Teleport.TRAIN_CONFIRM", {
+            Resolution.FHD: [2299, 1011, 2307, 1016, Offset.NONE],
+            Resolution.QHD: [3066, 1348, 3074, 1355, Offset.NONE],
+        })
+        TRAIN_PANEL = AnyOf(CONFIRM, TRAIN_CONFIRM)
 
         FIRST_OPTION = PixelDef("", Position.R, AspectRatio.U, "Teleport.FIRST_OPTION", {
             Resolution.FHD: [1800, 735, Offset.NONE],
@@ -130,7 +139,7 @@ class MapNavigation:
         Logger.Log(f"Clicking on Nation at coordinates: [{x}, {y}]", LogLevel.VERBOSE)
         # the X goes away with the menu, or dims under the confirm box of Miliastra
         ClickWhile([x, y], cls.MENU_CLOSE, timeout=UI_TIMEOUT_MS, retryMs=MENU_GONE_MS)
-        Sleep(SETTLE_MS)
+        Sleep(MAP_LOAD_MS)
 
     @classmethod
     def TpPossible(cls, delay=UI_TIMEOUT_MS):
