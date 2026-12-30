@@ -47,7 +47,7 @@ def _AskEndScreen():
 def _EndScreen(location: int, endScreen: int):
     from gi_automaton.ui_navigation.Game import Game
     Game.REPORT.Clear()
-    Game.EndAt(location, endScreen)
+    Game.EndLikeARun(location, endScreen)
     if Game.REPORT.message:
         Game.REPORT.EndReport()
 

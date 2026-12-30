@@ -260,6 +260,41 @@ def EndSettings(strings: dict | None = None) -> list[Setting]:
     return [endLocation, endScreen]
 
 
+def _OutbreakStatus(At: Callable[[str, str], str], section: str) -> str:
+    # the calendar needs the app's data folder, which the editors can be opened without
+    from gi_automaton.utils.calendar.StygianOutbreak import StygianOutbreak
+
+    account = section.removeprefix("Account")
+    end = StygianOutbreak.RunsUntil(account)
+    if end is not None:
+        return At("end_in_stygian.active", "Outbreak ends {date}").format(date=f"{end:%b} {end.day}, {end:%H:%M}")
+    start = StygianOutbreak.NextStart(account)
+    if start is None:
+        return At("end_in_stygian.unknown", "No event dates")
+    return At("end_in_stygian.next", "Next Outbreak: {date}").format(date=f"{start:%b} {start.day}")
+
+
+def _EndInStygian(At: Callable[[str, str], str]) -> Setting:
+    return BoolSetting(
+        "end_in_stygian",
+        At("end_in_stygian.label", "End in Stygian during Disturbance Outbreak"),
+        default=ACCOUNTS.Default("Account", "end_in_stygian"),
+        help=At("end_in_stygian.help", "For the first 10 days of each Stygian Onslaught, finish on Stygian Battle Preparation instead."),
+        status=lambda section: _OutbreakStatus(At, section),
+    )
+
+
+def _CondenseBeforeStygian(At: Callable[[str, str], str]) -> Setting:
+    return BoolSetting(
+        "condense_before_stygian",
+        At("condense_before_stygian.label", "Condense resin before Stygian"),
+        default=ACCOUNTS.Default("Account", "condense_before_stygian"),
+        help=At("condense_before_stygian.help", "Craft as much condensed resin as possible at the account's crafting bench before ending in Stygian."),
+        enabledBy="end_in_stygian",
+        fixedWhen=("CraftingBenchNation", 0, At("condense_before_stygian.no_bench", "No crafting bench selected")),
+    )
+
+
 def _MiliastraGroup(At: Callable[[str, str], str]) -> SettingGroup:
     farmMiliastraExp = BoolSetting(
         "FarmMiliastraExp",
@@ -354,7 +389,7 @@ def AccountSchema(
     return [
         Group("", [accountName, mail], [server, password], [uid]),
         Group(At("group.dailies", "Dailies"), [bench, kath], [forge]),
-        Group(At("group.run", "Run options"), EndSettings(strings)),
+        Group(At("group.run", "Run options"), EndSettings(strings), [_EndInStygian(At)], [_CondenseBeforeStygian(At)]),
         _MiliastraGroup(At),
         _MyriadGroup(At),
     ]

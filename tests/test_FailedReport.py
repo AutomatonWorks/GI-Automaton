@@ -87,3 +87,21 @@ def test_ResinDistinguishesAnUnconfirmedCraftFromNothingToCraft(report, monkeypa
     BenchModule.CraftingBench.DoCraftingBench()
     detail = f"crafted {crafted} (resin {resin}, condensed 1/5)"
     assert report == [{"status": status, "name": "Resin", "detail": detail}]
+
+
+@pytest.mark.parametrize(("nation", "walk", "status", "detail"), [
+    (0, None, "nothing", "No crafting bench selected"),
+    (1, False, "failed", "not reached"),
+    (1, RuntimeError("no map"), "failed", "not reached"),
+])
+def test_CondensingBeforeTheEndNamesWhatStoppedIt(report, monkeypatch, nation, walk, status, detail):
+    def Walk(_nation):
+        if isinstance(walk, Exception):
+            raise walk
+        return walk
+
+    monkeypatch.setattr(BenchModule.DailyNation, "Configured", lambda _place: nation)
+    monkeypatch.setattr(BenchModule.CraftingBenchMovement, "ToNationCraftingBench", Walk)
+    monkeypatch.setattr(BenchModule, "BackToScreen", lambda *args: True)
+    BenchModule.CraftingBench.CondenseBeforeEnd()
+    assert report == [{"status": status, "name": "Resin", "detail": detail}]

@@ -18,6 +18,7 @@ from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from automaton_commons.utils.launch.GameCore import GameCore
 from automaton_commons.utils.login.AccountSettings import AccountSettings
 from gi_automaton.screen.Offset import Offset
+from gi_automaton.utils.calendar.StygianOutbreak import StygianOutbreak
 from gi_automaton.utils.hotkeys.Key import Key
 from gi_automaton.utils.reporting.Report import GlobalReport
 from yorha import Sleep
@@ -261,9 +262,29 @@ class Game(GameCore):
     def EndScreenChoice() -> int:
         return IniValidator.ValidateNumberOption(AccountSettings.Read("end_screen", 1), 3)
 
+    @staticmethod
+    def _EndsInStygian() -> bool:
+        return (str(AccountSettings.Read("end_in_stygian", 0)).strip() == "1") and StygianOutbreak.IsRunning()
+
     @classmethod
     def OpenEndScreen(cls) -> str:
-        return cls.EndAt(cls.EndLocationChoice(), cls.EndScreenChoice())
+        return cls.EndLikeARun(cls.EndLocationChoice(), cls.EndScreenChoice())
+
+    # The active account's Outbreak switch goes before the place and screen given
+    @classmethod
+    def EndLikeARun(cls, location: int, endScreen: int) -> str:
+        if cls._EndsInStygian():
+            Logger.Log("The Disturbance Outbreak runs -> ending in Stygian.", LogLevel.DEBUG)
+            if str(AccountSettings.Read("condense_before_stygian", 0)).strip() == "1":
+                # CraftingBench imports Game, so it is imported here
+                from gi_automaton.dailies.CraftingBench import CraftingBench
+
+                CraftingBench.CondenseBeforeEnd()
+            if location == cls.LOCATION_STYGIAN:
+                endScreen = cls.SCREEN_BATTLE_PREPARATION
+            elif cls.EndLocation(cls.LOCATION_STYGIAN):
+                return cls._OpenBattlePreparation()
+        return cls.EndAt(location, endScreen)
 
     @classmethod
     def EndAt(cls, location: int, endScreen: int) -> str:

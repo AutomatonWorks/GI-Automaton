@@ -298,6 +298,8 @@ ACCOUNTS = IniFile(
             Key("ForgeNation", 0, "Which forge crafts the ore, as a Nation id. 0 = disabled"),
             Key("end_location", 0, "Place to finish at. 0 = current location, 1 = Stygian, 2 = Snezhnaya train, 3 = Miliastra"),
             Key("end_screen", 1, "Screen to finish on. 0 = bag, 1 = events, 2 = map, 3 = Stygian Battle Preparation, only with end_location 1"),
+            Key("end_in_stygian", 0, "1 = finish on Stygian Battle Preparation instead while the Disturbance Outbreak runs"),
+            Key("condense_before_stygian", 0, "1 = craft condensed resin first when end_in_stygian takes the run to Stygian"),
             Key("FarmMiliastraExp", 1, "Farm the weekly Miliastra EXP. 0 = never"),
             Key("MyriadMisses", 0, "Notes the Myriad Melodies bot misses on purpose in each song. 0 = full clear"),
             Key("MyriadMissesExtra", 0, "Up to this many more misses per song, picked at random. 0 = always MyriadMisses"),

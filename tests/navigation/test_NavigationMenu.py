@@ -63,6 +63,6 @@ def test_TheEndScreenButtonAsksFirstAndEndsThere(monkeypatch, reply, ended):
     monkeypatch.setattr(module.StatusOverlay, "RunMacro", lambda _label, action: action())
     monkeypatch.setattr(Game, "EndLocationChoice", lambda: 1)
     monkeypatch.setattr(Game, "EndScreenChoice", lambda: 2)
-    monkeypatch.setattr(Game, "EndAt", lambda location, screen: done.append((location, screen)))
+    monkeypatch.setattr(Game, "EndLikeARun", lambda location, screen: done.append((location, screen)))
     module._AskEndScreen()
     assert (asked, done) == ([{"end_location": 1, "end_screen": 2}], ended)

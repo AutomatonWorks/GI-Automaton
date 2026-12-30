@@ -1,6 +1,7 @@
 import pytest
 
 from automaton_commons.utils.launch import GameCore as CoreModule
+from gi_automaton.dailies.CraftingBench import CraftingBench
 from gi_automaton.miliastra.Miliastra import Miliastra
 from gi_automaton.teleport.Teleportation import Teleportation
 from gi_automaton.ui_navigation import Game as module
@@ -38,6 +39,7 @@ def run(monkeypatch):
         return state["prepares"]
 
     monkeypatch.setattr(Stygian, "OpenBattlePreparation", prepare)
+    monkeypatch.setattr(CraftingBench, "CondenseBeforeEnd", lambda: done.append("condense"))
     monkeypatch.setattr(module, "Key", type("Key", (), KEYS))
     monkeypatch.setattr(module, "SendKey", done.append)
     monkeypatch.setattr(module, "WaitGone", lambda *_args: state["gone"])
@@ -53,9 +55,11 @@ def run(monkeypatch):
     monkeypatch.setattr(CoreModule.Logger, "Log", lambda *_args: None)
     monkeypatch.setattr(CoreModule.FileHelper, "WriteEndStatus", state["statuses"].append)
 
-    def end(location=0, screen=1, inMiliastra=False, isFollowed=False):
+    def end(location=0, screen=1, inMiliastra=False, isFollowed=False, inStygian=0, outbreak=False, condense=0):
         state["inMiliastra"] = inMiliastra
-        settings = {"end_location": location, "end_screen": screen}
+        settings = {"end_location": location, "end_screen": screen, "end_in_stygian": inStygian,
+                    "condense_before_stygian": condense}
+        monkeypatch.setattr(module.StygianOutbreak, "IsRunning", lambda: outbreak)
         monkeypatch.setattr(module.AccountSettings, "Read", lambda key, _default: settings[key])
         monkeypatch.setattr(CoreModule.RemoteRuns, "IsFollowed", lambda: isFollowed)
         Game.EndScreen("error")
@@ -102,6 +106,27 @@ def test_ABattlePreparationThatDoesNotOpenIsReported(run, result):
     run.state["prepares"] = result
     assert run(1, 3) == ["stygian", "prepare"]
     assert run.state["failed"] == ["navigation.label.battle_preparation"]
+
+
+@pytest.mark.parametrize(("location", "screen", "inMiliastra"), [(0, 0, False), (1, 1, False), (2, 1, False), (3, 1, True)])
+def test_DuringTheOutbreakTheCheckboxEndsInStygian(run, location, screen, inMiliastra):
+    assert run(location, screen, inMiliastra, inStygian=1, outbreak=True) == ["stygian", "prepare"]
+
+
+@pytest.mark.parametrize("location", [0, 1])
+def test_TheResinIsCondensedBeforeStygian(run, location):
+    assert run(location, inStygian=1, outbreak=True, condense=1) == ["condense", "stygian", "prepare"]
+
+
+@pytest.mark.parametrize(("inStygian", "outbreak"), [(0, True), (1, False)])
+def test_OutsideTheOutbreakOrWithoutTheCheckboxTheAccountsChoiceStays(run, inStygian, outbreak):
+    assert run(2, 0, inStygian=inStygian, outbreak=outbreak, condense=1) == ["train", "bag"]
+
+
+def test_AnUnreachedStygianFallsBackToTheAccountsChoice(run):
+    run.state["stygian"] = False
+    assert run(2, 0, inStygian=1, outbreak=True) == ["stygian", "back", "train", "bag"]
+    assert run.state["failed"] == ["navigation.label.stygian"]
 
 
 def test_WithoutStygianThereIsNoBattlePreparation(run):

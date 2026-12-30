@@ -2,7 +2,7 @@ from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import Click, SendKey
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.navigation.ScreenNav import BackToScreen
+from automaton_commons.screen.navigation.ScreenNav import BackToScreen, ScreenNavError
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.diagnostics import Logger as LoggerModule
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
@@ -54,6 +54,28 @@ class CraftingBench:
             if (benchNation == DailyNation.DISABLED) or (not CraftingBenchMovement.ToNationCraftingBench(benchNation)):
                 return False
         return cls.OpenCraftingBench()
+
+    # Always walks there: after the dailies the character can still stand in front of Katheryne, whose prompt looks
+    # like the bench's.
+    @classmethod
+    def CondenseBeforeEnd(cls):
+        Logger.Log("+=+=+ CondenseBeforeEnd +=+=+", LogLevel.DEBUG)
+        benchNation = DailyNation.Configured("CraftingBench")
+        if benchNation == DailyNation.DISABLED:
+            GlobalReport.AddItem("nothing", Report.RESIN, Locale.Get("gui.account_settings.condense_before_stygian.no_bench"))
+            return
+        StatusOverlay.Step(Locale.Get("craftingbench.step_walking"))
+        try:
+            if CraftingBenchMovement.ToNationCraftingBench(benchNation) and cls.OpenCraftingBench():
+                cls.DoCraftingBench()
+                return
+        except Exception as err:
+            Logger.Log(str(err), LogLevel.ERROR)
+        GlobalReport.AddItem("failed", Report.RESIN, Locale.Get("dailies.not_reached"))
+        try:
+            BackToScreen(Game.UI.IN_GAME, 10, 500, 300)
+        except ScreenNavError as navErr:
+            GlobalReport.AddError(navErr)
 
     @classmethod
     def OpenCraftingBench(cls):
