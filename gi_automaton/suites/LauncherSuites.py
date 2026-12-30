@@ -30,14 +30,18 @@ class LauncherSuites(LauncherCore):
 
         return Game.UI.IN_GAME
 
-    # A run can end in Miliastra, whose lobby Esc never leaves.
+    # A run can end in Miliastra's lobby or Stygian's arena, which Esc never leaves.
     @classmethod
     def ReturnToWorld(cls) -> None:
         from gi_automaton.miliastra.Miliastra import Miliastra
+        from gi_automaton.ui_navigation.Stygian import Stygian
 
-        BackToScreen(AnyOf(cls.InGameScreen(), Miliastra.PAIMON_ICON), cls.BACK_LOOPS, cls.BACK_DELAY_MS, cls.BACK_STEP_MS)
+        BackToScreen(AnyOf(cls.InGameScreen(), Miliastra.PAIMON_ICON, Stygian.IN_ARENA), cls.BACK_LOOPS, cls.BACK_DELAY_MS,
+                     cls.BACK_STEP_MS)
         if IsInScreen(Miliastra.PAIMON_ICON, 100):
             Miliastra.LeaveMiliastra()
+        elif IsInScreen(Stygian.IN_ARENA, 100):
+            Stygian.LeaveArena()
 
     @classmethod
     def GameExe(cls) -> str:

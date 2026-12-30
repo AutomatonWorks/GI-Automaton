@@ -44,6 +44,8 @@ class Game(GameCore):
     ARRIVAL_TRIES = 10
     # Loading in or out of Miliastra shows the HUD, hides it for a few seconds and shows it again
     HUD_BACK_MS = 10000
+    # Value of the account's end_screen that exists only at Stygian
+    SCREEN_BATTLE_PREPARATION = 3
 
     class UI:
         # Cream arrow between the F key box and the selected interact prompt. It sits higher or lower with the
@@ -175,8 +177,9 @@ class Game(GameCore):
         return IniValidator.ValidateNumberOption(AccountSettings.Read("end_location", 0), 3)
 
     # Goes to the account's place on the map. A place it cannot reach is a failed item, the end screen still opens.
+    # False then.
     @classmethod
-    def EndLocation(cls, location: int) -> None:
+    def EndLocation(cls, location: int) -> bool:
         # Both import Game, so they are imported here
         from gi_automaton.miliastra.Miliastra import Miliastra
         from gi_automaton.teleport.Teleportation import Teleportation
@@ -188,7 +191,7 @@ class Game(GameCore):
         # The map teleports straight out of Miliastra, so only a run that stays has to leave it
         if location not in trips:
             cls._LeaveMiliastra()
-            return
+            return True
         place, teleport = trips[location]
         try:
             reached = teleport()
@@ -197,13 +200,14 @@ class Game(GameCore):
             reached = False
         if reached:
             Sleep(cls.ARRIVAL_MS)
-            return
+            return True
         cls._ReportUnreached(place)
         try:
             BackToScreen(AnyOf(Game.UI.IN_GAME, Miliastra.PAIMON_ICON), 10, 500, 300)
         except ScreenNavError as navErr:
             GlobalReport.AddError(navErr)
         cls._LeaveMiliastra()
+        return False
 
     @staticmethod
     def _ReportUnreached(place: str) -> None:
@@ -221,13 +225,28 @@ class Game(GameCore):
         if not IsInScreen(Miliastra.PAIMON_ICON, cls.HUD_BACK_MS):
             cls._ReportUnreached("miliastra")
             return "InGame"
-        if cls._OpenFrom(Miliastra.PAIMON_ICON, Key.MWPopular) and IsInScreen(Miliastra.PopularMW.STAR, UI_TIMEOUT_MS):
+        if cls.OpenFrom(Miliastra.PAIMON_ICON, Key.MWPopular) and IsInScreen(Miliastra.PopularMW.STAR, UI_TIMEOUT_MS):
             return "Miliastra Popular Wonderlands"
         return "InGame Miliastra"
 
+    @classmethod
+    def _OpenBattlePreparation(cls) -> str:
+        # Stygian imports Game, so it is imported here
+        from gi_automaton.ui_navigation.Stygian import Stygian
+
+        try:
+            opened = Stygian.OpenBattlePreparation()
+        except RuntimeError as err:
+            Logger.Log(str(err), LogLevel.ERROR)
+            opened = False
+        if opened:
+            return "Stygian Battle Preparation"
+        cls._ReportUnreached("battle_preparation")
+        return "Stygian"
+
     # Pressed again only while the world is still up: a second press would close the screen it opened.
     @classmethod
-    def _OpenFrom(cls, world, key: str) -> bool:
+    def OpenFrom(cls, world, key: str) -> bool:
         IsInScreen(world, cls.HUD_BACK_MS)
         for attempt in range(1, cls.ARRIVAL_TRIES + 1):
             Logger.Log(f"End screen: pressing {key}, try {attempt}", LogLevel.DEBUG)
@@ -237,10 +256,10 @@ class Game(GameCore):
         Logger.Log("End screen: the world is still up, it did not open", LogLevel.ERROR)
         return False
 
-    # The account's end screen: 0 bag, 1 events, 2 map
+    # The account's end screen: 0 bag, 1 events, 2 map, 3 Stygian Battle Preparation
     @staticmethod
     def EndScreenChoice() -> int:
-        return IniValidator.ValidateNumberOption(AccountSettings.Read("end_screen", 1), 2)
+        return IniValidator.ValidateNumberOption(AccountSettings.Read("end_screen", 1), 3)
 
     @classmethod
     def OpenEndScreen(cls) -> str:
@@ -252,16 +271,20 @@ class Game(GameCore):
         if location == cls.LOCATION_MILIASTRA:
             return cls._OpenPopularWonderlands()
 
-        cls.EndLocation(location)
+        reached = cls.EndLocation(location)
+        if endScreen == cls.SCREEN_BATTLE_PREPARATION:
+            if reached and (location == cls.LOCATION_STYGIAN):
+                return cls._OpenBattlePreparation()
+            endScreen = 1
 
         if endScreen == 1:
             # Advantages: Event Information, Low CPU usage
-            cls._OpenFrom(Game.UI.IN_GAME, Key.Events)
+            cls.OpenFrom(Game.UI.IN_GAME, Key.Events)
             return "Event Screen"
         if endScreen == 2:
             # Advantages: Direct TP Access, Battery in view, Low CPU usage
-            cls._OpenFrom(Game.UI.IN_GAME, Key.Map)
+            cls.OpenFrom(Game.UI.IN_GAME, Key.Map)
             return "Map"
         # Advantages: Materials in view
-        cls._OpenFrom(Game.UI.IN_GAME, Key.Bag)
+        cls.OpenFrom(Game.UI.IN_GAME, Key.Bag)
         return "Bag"

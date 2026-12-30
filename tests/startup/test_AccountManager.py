@@ -33,5 +33,9 @@ def test_LoginServerAndNationsAreTheAccountFields(qapp, tmp_path):
     assert (not screen.isEnabled()) and (screen.ShownText() == "Popular Wonderlands")
     location.setCurrentIndex(location.findData(1))  # Stygian
     assert screen.isEnabled() and (screen.ShownText() == "Events")
+    screen.setCurrentIndex(screen.findData(3))  # Battle Preparation, only at Stygian
+    assert screen.ShownText() == "Stygian Battle Preparation"
+    location.setCurrentIndex(location.findData(2))  # train
+    assert (screen.ShownText() == "Events") and screen.view().isRowHidden(screen.findData(3))
     leftOut = [name for name, control in editor._controls.items() if control.window() is not editor.window()]
     assert leftOut == []

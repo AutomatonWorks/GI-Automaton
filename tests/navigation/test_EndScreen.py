@@ -5,6 +5,7 @@ from gi_automaton.miliastra.Miliastra import Miliastra
 from gi_automaton.teleport.Teleportation import Teleportation
 from gi_automaton.ui_navigation import Game as module
 from gi_automaton.ui_navigation.Game import Game
+from gi_automaton.ui_navigation.Stygian import Stygian
 
 KEYS = {"Bag": "bag", "Map": "map", "Events": "events", "MWPopular": "popular"}
 
@@ -12,7 +13,8 @@ KEYS = {"Bag": "bag", "Map": "map", "Events": "events", "MWPopular": "popular"}
 @pytest.fixture
 def run(monkeypatch):
     """Ends a run as the account's settings say; returns what was done and what the report calls failed."""
-    state = {"done": [], "failed": [], "statuses": [], "slept": [], "blinks": 0, "gone": True, "stygian": True, "enters": True}
+    state = {"done": [], "failed": [], "statuses": [], "slept": [], "blinks": 0, "gone": True, "stygian": True, "enters": True,
+             "prepares": True}
     done = state["done"]
 
     def isInScreen(screen, _delay):
@@ -29,6 +31,13 @@ def run(monkeypatch):
             raise state["stygian"]
         return state["stygian"]
 
+    def prepare():
+        done.append("prepare")
+        if isinstance(state["prepares"], Exception):
+            raise state["prepares"]
+        return state["prepares"]
+
+    monkeypatch.setattr(Stygian, "OpenBattlePreparation", prepare)
     monkeypatch.setattr(module, "Key", type("Key", (), KEYS))
     monkeypatch.setattr(module, "SendKey", done.append)
     monkeypatch.setattr(module, "WaitGone", lambda *_args: state["gone"])
@@ -64,6 +73,10 @@ def run(monkeypatch):
     (1, 0, False, ["stygian", "bag"]),
     (1, 2, True, ["stygian", "map"]),
     (2, 1, True, ["train", "events"]),
+    (1, 3, False, ["stygian", "prepare"]),
+    (0, 3, True, ["leave", "events"]),
+    (2, 3, False, ["train", "events"]),
+    (3, 3, True, ["popular"]),
     (3, 1, False, ["enter", "popular"]),
     (3, 1, True, ["popular"]),
 ])
@@ -81,6 +94,19 @@ def test_AQueueThatGoesOnInTheGameSkipsBoth(run, location, inMiliastra, expected
 def test_AnUnreachedLocationIsReportedAndTheScreenStillOpens(run, result):
     run.state["stygian"] = result
     assert run(1, 0) == ["stygian", "back", "bag"]
+    assert run.state["failed"] == ["navigation.label.stygian"]
+
+
+@pytest.mark.parametrize("result", [False, RuntimeError("the list stays open")])
+def test_ABattlePreparationThatDoesNotOpenIsReported(run, result):
+    run.state["prepares"] = result
+    assert run(1, 3) == ["stygian", "prepare"]
+    assert run.state["failed"] == ["navigation.label.battle_preparation"]
+
+
+def test_WithoutStygianThereIsNoBattlePreparation(run):
+    run.state["stygian"] = False
+    assert run(1, 3) == ["stygian", "back", "events"]
     assert run.state["failed"] == ["navigation.label.stygian"]
 
 

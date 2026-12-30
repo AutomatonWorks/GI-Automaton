@@ -56,6 +56,8 @@ MYRIAD_LANE_XS = tuple((100 + (200 * lane)) / 1200 for lane in range(6))
 MYRIAD_LANE_KEY_Y = 0.84
 
 DAILIES_AREA_DEFAULT = 0  # no dailies areas in Genshin
+STYGIAN_LOCATION = 1  # end_location
+BATTLE_PREPARATION = 3  # end_screen, exists only at Stygian
 MILIASTRA_LOCATION = 3  # end_location, it ends in Popular Wonderlands whatever the end screen
 
 ACCOUNT_NAME_KEY = "AccountName"
@@ -234,7 +236,7 @@ def EndSettings(strings: dict | None = None) -> list[Setting]:
         At("end_location.label", "End location"),
         [
             [0, At("end_location.option_current", "Current location")],
-            [1, At("end_location.option_stygian", "Stygian")],
+            [STYGIAN_LOCATION, At("end_location.option_stygian", "Stygian")],
             [2, At("end_location.option_train", "Snezhnaya train")],
             [MILIASTRA_LOCATION, At("end_location.option_miliastra", "Miliastra")],
         ],
@@ -248,10 +250,12 @@ def EndSettings(strings: dict | None = None) -> list[Setting]:
             [1, At("end_screen.option_events", "Events")],
             [0, At("end_screen.option_bag", "Bag")],
             [2, At("end_screen.option_map", "Map")],
+            [BATTLE_PREPARATION, At("end_screen.option_battle_preparation", "Stygian Battle Preparation")],
         ],
         default=ACCOUNTS.Default("Account", "end_screen"),
-        help=At("end_screen.help", "Screen to finish on."),
+        help=At("end_screen.help", "Screen to finish on. Stygian Battle Preparation enters it on Hard and stops before the battle."),
         fixedWhen=("end_location", MILIASTRA_LOCATION, At("end_screen.option_popular", "Popular Wonderlands")),
+        choiceWhen=(BATTLE_PREPARATION, "end_location", STYGIAN_LOCATION),
     )
     return [endLocation, endScreen]
 
