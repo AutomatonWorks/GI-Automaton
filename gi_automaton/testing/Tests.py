@@ -1,7 +1,7 @@
 from automaton_commons.LibCommon import MoveCameraY, SendKey
 from automaton_commons.screen.navigation.ScreenNav import BackToScreen, IsInScreen, OpenByKey
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
-from gi_automaton.Constants import Nation
+from gi_automaton.Constants import DomainOptions, Nation
 from gi_automaton.movement.artifacts.SumeruDesertPyramid import SumeruDesertPyramid
 from gi_automaton.movement.dailies.KathMovement import KathMovement
 from gi_automaton.movement.Legs import Legs
@@ -84,3 +84,11 @@ def TestClickOnHandbookTab():
     Handbook.ClickOnGuideTab()
     Sleep(1000)
     Handbook.ClickOnEmbattleTab()
+
+
+def TestClickOnDomainOptions():
+    OpenByKey(Key.Handbook, Handbook.CLOSE_BUTTON, Game.UI.IN_GAME, 5000, 50, 20000, 0, 10)
+    Handbook.ClickOnDomainsTab()
+    for option in range(DomainOptions.TRAINING_GUIDE, DomainOptions.ENVISAGED_ECHOES + 1):
+        Handbook.ClickOnDomainOption(option)
+        Sleep(500)

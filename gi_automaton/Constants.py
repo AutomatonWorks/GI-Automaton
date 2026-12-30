@@ -67,3 +67,15 @@ class Nation:
     # ----
     TEAPOT = 15
     MW_LOBBY = 16
+
+
+# Left list of the Handbook's Domains tab, top to bottom
+class DomainOptions:
+    TRAINING_GUIDE = 1
+    ARTIFACTS = 2
+    WEAPON_MATERIALS = 3
+    TALENT_MATERIALS = 4
+    TROUNCE_DOMAIN = 5
+    SPIRAL_ABYSS = 6
+    IMAGINARIUM_THEATER = 7
+    ENVISAGED_ECHOES = 8

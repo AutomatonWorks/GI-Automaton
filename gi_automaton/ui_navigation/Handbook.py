@@ -1,9 +1,13 @@
-from automaton_commons.LibCommon import ClickUntil
+from automaton_commons.LibCommon import ClickUntil, MouseWheel
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.navigation.ScreenNav import UI_TIMEOUT_MS, IsInScreen
+from automaton_commons.screen.input.GameInput import MouseMove
+from automaton_commons.screen.navigation.ScreenNav import UI_TIMEOUT_MS, IsInScreen, ScreenNavError
+from automaton_commons.screen.navigation.ScrollShift import ScrollShift
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
+from gi_automaton.Constants import DomainOptions
 from gi_automaton.screen.Offset import Offset
+from yorha.vision.PixelGroup import AllOf
 
 
 class Handbook:
@@ -38,7 +42,67 @@ class Handbook:
         Resolution.QHD: [746, 1015, 756, 1035, Offset.NONE],
     })
 
+    class Domains:
+        # From the icon column to the right edge of the entries
+        LIST = PixelDef("", Position.C, AspectRatio.U, "Handbook.Domains.LIST", {
+            Resolution.FHD: [727, 173, 1027, 900, Offset.NONE],
+            Resolution.QHD: [982, 230, 1382, 1200, Offset.NONE],
+        })
+        # Cyan of an entry's icon, at this spot only while the list is scrolled to that end
+        LIST_TOP = PixelDef("0x00FFFF", Position.C, AspectRatio.U, "Handbook.Domains.LIST_TOP", {
+            Resolution.FHD: [727, 532, Offset.NONE],
+            Resolution.QHD: [982, 710, Offset.NONE],
+        })
+        ARTIFACTS_ICON = PixelDef("0x00FFFF", Position.C, AspectRatio.U, "Handbook.Domains.ARTIFACTS_ICON", {
+            Resolution.FHD: [727, 237, Offset.NONE],
+            Resolution.QHD: [982, 316, Offset.NONE],
+        })
+        TROUNCE_ICON = PixelDef("0x00FFFF", Position.C, AspectRatio.U, "Handbook.Domains.TROUNCE_ICON", {
+            Resolution.FHD: [727, 539, Offset.NONE],
+            Resolution.QHD: [981, 719, Offset.NONE],
+        })
+        # Both: a row further on, the like icon of the next entry sits where the Artifacts one was
+        LIST_BOTTOM = AllOf(ARTIFACTS_ICON, TROUNCE_ICON)
+        # Strip above an entry's text, brown only while the entry is selected. Training Guide is measured with the
+        # list at its top, the others at its bottom: the game moves the list when a cut off entry is clicked.
+        OPTIONS = {
+            DomainOptions.TRAINING_GUIDE: PixelDef("0xAB927A", Position.C, AspectRatio.U, "Handbook.Domains.TRAINING_GUIDE", {
+                Resolution.FHD: [815, 205, 1025, 209, Offset.NONE],
+                Resolution.QHD: [1100, 273, 1380, 279, Offset.NONE],
+            }),
+            DomainOptions.ARTIFACTS: PixelDef("0xAB927A", Position.C, AspectRatio.U, "Handbook.Domains.ARTIFACTS", {
+                Resolution.FHD: [815, 207, 1025, 211, Offset.NONE],
+                Resolution.QHD: [1100, 276, 1380, 282, Offset.NONE],
+            }),
+            DomainOptions.WEAPON_MATERIALS: PixelDef("0xAB927A", Position.C, AspectRatio.U, "Handbook.Domains.WEAPON_MATERIALS", {
+                Resolution.FHD: [815, 298, 1025, 302, Offset.NONE],
+                Resolution.QHD: [1100, 397, 1380, 403, Offset.NONE],
+            }),
+            DomainOptions.TALENT_MATERIALS: PixelDef("0xAB927A", Position.C, AspectRatio.U, "Handbook.Domains.TALENT_MATERIALS", {
+                Resolution.FHD: [815, 389, 1025, 393, Offset.NONE],
+                Resolution.QHD: [1100, 519, 1380, 525, Offset.NONE],
+            }),
+            DomainOptions.TROUNCE_DOMAIN: PixelDef("0xAB927A", Position.C, AspectRatio.U, "Handbook.Domains.TROUNCE_DOMAIN", {
+                Resolution.FHD: [815, 504, 1025, 508, Offset.NONE],
+                Resolution.QHD: [1100, 672, 1380, 678, Offset.NONE],
+            }),
+            DomainOptions.SPIRAL_ABYSS: PixelDef("0xAB927A", Position.C, AspectRatio.U, "Handbook.Domains.SPIRAL_ABYSS", {
+                Resolution.FHD: [815, 620, 1025, 624, Offset.NONE],
+                Resolution.QHD: [1100, 826, 1380, 832, Offset.NONE],
+            }),
+            DomainOptions.IMAGINARIUM_THEATER: PixelDef("0xAB927A", Position.C, AspectRatio.U, "Handbook.Domains.IMAGINARIUM_THEATER", {
+                Resolution.FHD: [815, 711, 1025, 715, Offset.NONE],
+                Resolution.QHD: [1100, 948, 1380, 954, Offset.NONE],
+            }),
+            DomainOptions.ENVISAGED_ECHOES: PixelDef("0xAB927A", Position.C, AspectRatio.U, "Handbook.Domains.ENVISAGED_ECHOES", {
+                Resolution.FHD: [815, 802, 1025, 806, Offset.NONE],
+                Resolution.QHD: [1100, 1069, 1380, 1075, Offset.NONE],
+            }),
+        }
+
     TAB_RETRY_MS = 1000
+    SCROLL_NOTCHES = 10
+    SCROLL_TRIES = 3
     VARIATION = 10
 
     # =====================================================
@@ -81,3 +145,34 @@ class Handbook:
     def ClickOnEmbattleTab(cls):
         Logger.Log("+=+=+ ClickOnEmbattleTab +=+=+", LogLevel.DEBUG)
         cls._ClickOnTab(cls.EMBATTLE_TAB)
+
+    # =====================================================
+    # Navigate the left list of the Domains tab (options)
+    # =====================================================
+
+    # The list keeps its place between visits and bounces at its ends, so it is read only once it holds still
+    @classmethod
+    def _ScrollDomainsTo(cls, end: PixelDef | AllOf, wheel: str) -> None:
+        if IsInScreen(end, 50, cls.VARIATION):
+            return
+        area = cls.Domains.LIST.Require()
+        x, top = area.GetTopLeftCoords()
+        bottom = area.GetBottomRightCoords()[1]
+        middle = area.GetCoords()
+        for _ in range(cls.SCROLL_TRIES):
+            MouseMove(middle[0], middle[1])
+            before = ScrollShift.Capture(x, top, bottom)
+            MouseWheel(wheel, cls.SCROLL_NOTCHES)
+            ScrollShift.WaitSettled(x, top, bottom, before)
+            if IsInScreen(end, 500, cls.VARIATION):
+                return
+        raise ScreenNavError(f"Could not scroll the Domains list to its end ({wheel})")
+
+    @classmethod
+    def ClickOnDomainOption(cls, option: int) -> None:
+        Logger.Log(f"+=+=+ ClickOnDomainOption {option} +=+=+", LogLevel.DEBUG)
+        if option == DomainOptions.TRAINING_GUIDE:
+            cls._ScrollDomainsTo(cls.Domains.LIST_TOP, "WheelUp")
+        else:
+            cls._ScrollDomainsTo(cls.Domains.LIST_BOTTOM, "WheelDown")
+        cls._ClickOnTab(cls.Domains.OPTIONS[option])
