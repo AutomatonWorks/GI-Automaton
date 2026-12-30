@@ -20,8 +20,7 @@ def _QuietOverlay(monkeypatch, module):
     monkeypatch.setattr(module.StatusOverlay, "Step", lambda text: None)
     monkeypatch.setattr(module.Locale, "Get", lambda key: key)
     monkeypatch.setattr(module.Logger, "Log", lambda *args: None)
-    monkeypatch.setattr(module.GlobalReport, "Add", lambda text: None)
-    monkeypatch.setattr(module.GlobalReport, "AddFailed", lambda name, detail: None)
+    monkeypatch.setattr(module.GlobalReport, "AddItem", lambda *args: None)
 
 
 def test_MailOpensTheMailboxThenClaimsOnceTheButtonShows(monkeypatch):

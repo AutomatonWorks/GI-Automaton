@@ -92,7 +92,12 @@ class CraftingBench:
         for _ in range(min(crafted, cls.CRAFTS_NEEDED)):
             Lock.UpdateLock(Lock.CRAFT_RESIN)
         StatusOverlay.Step(Locale.Get("step.back_to_game"))
-        GlobalReport.Add(f"{Report.RESIN} crafted {crafted} (resin {resin}, condensed {condensed}/{cls.CONDENSED_CAP})")
+        status = "nothing"
+        if crafts > 0:
+            status = "done" if (crafted > 0) else "failed"
+        detail = Locale.Get("report.resin_crafted").format(
+            crafted=crafted, resin=resin, condensed=condensed, cap=cls.CONDENSED_CAP)
+        GlobalReport.AddItem(status, Report.RESIN, detail)
         BackToScreen(Game.UI.IN_GAME, 10, 500, 300)
         return True
 

@@ -94,7 +94,7 @@ class LauncherSuites(LauncherCore):
 
             # Ending in a specified screen OR ending in InGame to allow more macros afterwards
             Game.EndScreen()
-            GlobalReport.Add(macroName)
+            GlobalReport.AddItem("info", Report.MACRO, macroName + Report.ENTER_GAME)
             GlobalReport.EndReport()
 
         except Exception as e:

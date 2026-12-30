@@ -41,13 +41,13 @@ class Mail:
                 return True
             else:
                 Back.Once()
-        GlobalReport.Add(Report.MAIL + Report.NOTHING)
+        GlobalReport.AddItem("nothing", Report.MAIL, Report.NOTHING_TO_CLAIM)
         return False
 
     @staticmethod
     def _ReportFailed(reason: str) -> bool:
         Logger.Log("Mail not claimed: " + Locale.Get(reason), LogLevel.ERROR)
-        GlobalReport.AddFailed(Report.MAIL, Locale.Get(reason))
+        GlobalReport.AddItem("failed", Report.MAIL, Locale.Get(reason))
         return False
 
     @classmethod
@@ -60,11 +60,11 @@ class Mail:
             # Opens the mailbox and waits until the "Claim all" button is visible
             if ClickUntil(cls.MAIL_EX, cls.CLAIM_ALL, MAILBOX_RETRY_MS, timeout=MAILBOX_OPEN_MS, raiseOnTimeout=False):
                 Click(cls.CLAIM_ALL, 300)
-                GlobalReport.Add(Report.MAIL + Report.DONE)
+                GlobalReport.AddItem("done", Report.MAIL)
             elif cls.MAIL_EX.Wait(50, 0, LoggerModule.LOG_WAIT):
                 # the mark is still there: the mailbox never opened
                 cls._ReportFailed("report.screen_not_opened")
             else:
-                GlobalReport.Add(Report.MAIL + Report.NOTHING)
+                GlobalReport.AddItem("nothing", Report.MAIL, Report.NOTHING_TO_CLAIM)
             StatusOverlay.Step(Locale.Get("step.back_to_game"))
             BackToScreen(Game.UI.IN_GAME, 10, 500, 300)

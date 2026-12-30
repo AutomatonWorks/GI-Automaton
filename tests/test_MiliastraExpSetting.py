@@ -3,6 +3,7 @@
 import pytest
 
 from automaton_commons.utils.login.AccountSettings import AccountSettings
+from gi_automaton.i18n.Lang_en import Lang_en
 from gi_automaton.miliastra.Miliastra import Miliastra
 from gi_automaton.miliastra.MiliastraFarm import MiliastraFarm
 from gi_automaton.miliastra.MiliastraRewards import MiliastraRewards
@@ -25,13 +26,12 @@ def world(monkeypatch):
     monkeypatch.setattr(Lock, "IsUnlocked", classmethod(lambda cls, id_: id_ not in state["locked"]))
     monkeypatch.setattr(SuitesModule.Logger, "Log", lambda *args, **kwargs: None)
     monkeypatch.setattr(SuitesModule.StatusOverlay, "Step", lambda text: None)
-    monkeypatch.setattr(SuitesModule.Locale, "Get", lambda key: key)
+    monkeypatch.setattr(SuitesModule.Locale, "Get", Lang_en.STRINGS.__getitem__)
     monkeypatch.setattr(SuitesModule.GuiBridge, "Alert", lambda text, *args: state["alerts"].append(text))
     monkeypatch.setattr(SuitesModule, "IsInScreen", lambda *args: state["inLobby"])
     monkeypatch.setattr(SuitesModule.GlobalReport, "Clear", lambda: None)
     monkeypatch.setattr(SuitesModule.GlobalReport, "EndReport", lambda: None)
-    monkeypatch.setattr(SuitesModule.GlobalReport, "Add", lambda text: state["report"].append(text))
-    monkeypatch.setattr(SuitesModule.GlobalReport, "AddFailed", lambda text: state["report"].append(text))
+    monkeypatch.setattr(SuitesModule.GlobalReport, "message", state["report"])
     monkeypatch.setattr(MiliastraFarm, "FarmRaimentCollection", record("raiment"))
     monkeypatch.setattr(MiliastraFarm, "CheckExpBeforeStages", record("check"))
     monkeypatch.setattr(MiliastraFarm, "FarmExperience", record("exp", 3))
@@ -44,13 +44,14 @@ def world(monkeypatch):
 def test_ExpIsFarmedByDefault(world):
     MacroSuites.MiliastraCombo(False)
     assert world["calls"] == ["check", "raiment", "exp", "pass"]
+    assert {"status": "done", "name": "Miliastra EXP", "detail": "3 rounds"} in world["report"]
 
 
 def test_TheComboKeepsTheDailiesAndRewardsWithExpOff(world):
     world["settings"]["FarmMiliastraExp"] = "0"
     MacroSuites.MiliastraCombo(False)
     assert world["calls"] == ["raiment", "pass"]
-    assert not any("Miliastra EXP" in line for line in world["report"])
+    assert not any(line["name"] == "Miliastra EXP" for line in world["report"])
 
 
 def test_TheComboStaysOutWithExpOffAndTheDailiesDone(world):
@@ -58,7 +59,7 @@ def test_TheComboStaysOutWithExpOffAndTheDailiesDone(world):
     world["locked"] = {Lock.MILIASTRA_DAILY}
     MacroSuites.MiliastraCombo(False)
     assert world["calls"] == []
-    assert world["report"][0].endswith("report.miliastra_skipped_dailies")
+    assert world["report"] == [{"status": "locked", "name": "Miliastra", "detail": "dailies already done"}]
 
 
 def test_InTheLobbyWithEverythingLockedItStillClaims(world, monkeypatch):
@@ -68,7 +69,11 @@ def test_InTheLobbyWithEverythingLockedItStillClaims(world, monkeypatch):
     monkeypatch.setattr(Miliastra, "levelCapped", True)
     MacroSuites.MiliastraCombo()
     assert world["calls"] == ["pending", "pass", "leave"]
-    assert not any("level_cap" in line for line in world["report"])
+    assert world["report"] == [
+        {"status": "locked", "name": "Miliastra Dailies", "detail": "already claimed"},
+        {"status": "nothing", "name": "Miliastra EXP", "detail": "nothing to farm"},
+        {"status": "info", "name": "Macro", "detail": "Miliastra Combo"},
+    ]
 
 
 def test_InTheLobbyWithExpOffAndTheDailiesDoneItStillClaims(world):
@@ -96,7 +101,7 @@ def test_TheExpMacroSaysWhyItDoesNothing(world):
     world["settings"]["FarmMiliastraExp"] = "0"
     MacroSuites.OnlyMiliastraEXP()
     assert world["calls"] == []
-    assert world["alerts"] == ["alert.miliastra_exp_off"]
+    assert world["alerts"] == [Lang_en.STRINGS["alert.miliastra_exp_off"]]
 
 
 def test_TheExpMacroFarmsByDefault(world):
@@ -116,12 +121,11 @@ def _CappedFarm(monkeypatch, rounds):
 def test_TheReportSaysTheLevelCapWasReached(world, monkeypatch):
     _CappedFarm(monkeypatch, 0)
     MacroSuites.MiliastraCombo(False)
-    expLines = [line for line in world["report"] if "Miliastra EXP" in line]
-    assert len(expLines) == 1
-    assert expLines[0].endswith("report.miliastra_level_cap")
+    expLines = [line for line in world["report"] if line["name"] == "Miliastra EXP"]
+    assert expLines == [{"status": "info", "name": "Miliastra EXP", "detail": "level cap reached"}]
 
 
 def test_TheExpMacroSaysTheLevelCapWasReached(world, monkeypatch):
     _CappedFarm(monkeypatch, 0)
     MacroSuites.OnlyMiliastraEXP()
-    assert world["alerts"] == ["alert.miliastra_level_cap"]
+    assert world["alerts"] == [Lang_en.STRINGS["alert.miliastra_level_cap"]]

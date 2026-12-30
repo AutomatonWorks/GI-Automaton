@@ -109,7 +109,7 @@ class MacroSuites:
         if (not dailyWasFree) and expIsDone and (not IsInScreen(Miliastra.PAIMON_ICON, 200)):
             Logger.Log("Nothing left to do in Miliastra, not entering", LogLevel.DEBUG)
             skippedKey = "report.miliastra_skipped_all" if farmsExp else "report.miliastra_skipped_dailies"
-            GlobalReport.Add(Report.MILIASTRA_SKIPPED + Locale.Get(skippedKey))
+            GlobalReport.AddItem("locked", Report.MILIASTRA, Locale.Get(skippedKey))
         else:
             if dailyWasFree:
                 if farmsExp:
@@ -129,26 +129,26 @@ class MacroSuites:
                 Miliastra.LeaveMiliastra()
             cls.ReportMiliastra(dailyWasFree, extraWasFree, counter, farmsExp and Miliastra.levelCapped)
         if msgBoxInfo:
-            GlobalReport.Add(Report.MILIASTRA_COMBO)
+            GlobalReport.AddItem("info", Report.MACRO, Report.MILIASTRA_COMBO)
             GlobalReport.EndReport()
 
     # What the Miliastra run did, judged by which locks it took.
     @staticmethod
     def ReportMiliastra(dailyWasFree, extraWasFree, rounds: int = -1, levelCapped: bool = False):
         if not dailyWasFree:
-            GlobalReport.Add(Report.MILIASTRA_DAILIES + Report.CLAIMED)
+            GlobalReport.AddItem("locked", Report.MILIASTRA_DAILIES, Report.ALREADY_CLAIMED)
         elif Lock.IsLocked(Lock.MILIASTRA_DAILY):
-            GlobalReport.Add(Report.MILIASTRA_DAILIES + Report.DONE)
+            GlobalReport.AddItem("done", Report.MILIASTRA_DAILIES)
         else:
-            GlobalReport.AddFailed(Report.MILIASTRA_DAILIES)
+            GlobalReport.AddItem("failed", Report.MILIASTRA_DAILIES)
         if extraWasFree and Lock.IsLocked(Lock.MILIASTRA_EXTRA):
-            GlobalReport.Add(Report.MILIASTRA_EXTRA + Report.DONE)
+            GlobalReport.AddItem("done", Report.MILIASTRA_EXTRA)
         if rounds > 0:
-            GlobalReport.Add(Report.MILIASTRA_EXP + Locale.Get("report.miliastra_rounds").format(rounds=rounds))
+            GlobalReport.AddItem("done", Report.MILIASTRA_EXP, Locale.Get("report.miliastra_rounds").format(rounds=rounds))
         elif (rounds == 0) and (not levelCapped):
-            GlobalReport.Add(Report.MILIASTRA_EXP + Locale.Get("report.miliastra_nothing_to_farm"))
+            GlobalReport.AddItem("nothing", Report.MILIASTRA_EXP, Locale.Get("report.miliastra_nothing_to_farm"))
         if levelCapped:
-            GlobalReport.Add(Report.MILIASTRA_EXP + Locale.Get("report.miliastra_level_cap"))
+            GlobalReport.AddItem("info", Report.MILIASTRA_EXP, Locale.Get("report.miliastra_level_cap"))
 
     @staticmethod
     def OnlyMiliastraEXP(msgBoxInfo: bool = True):
@@ -206,9 +206,9 @@ class MacroSuites:
 
         StatusOverlay.Step(Locale.Get("step.katherine"))
         if not cls.ClaimKath():
-            GlobalReport.AddFailed(Report.KATH)
+            GlobalReport.AddItem("failed", Report.KATH)
             return False
-        GlobalReport.Add(Report.KATH + Report.DONE)
+        GlobalReport.AddItem("done", Report.KATH)
         StatusOverlay.Step(Locale.Get("step.battle_pass"))
         BattlePass.ClaimBattlePass()
         StatusOverlay.Step(Locale.Get("step.mail"))
@@ -221,7 +221,7 @@ class MacroSuites:
     def DoDailies(cls):
         GlobalReport.Clear()
         cls._ClaimDailies()
-        GlobalReport.Add(Report.DAILIES_ONLY)
+        GlobalReport.AddItem("info", Report.MACRO, Report.DAILIES_ONLY)
         GlobalReport.EndReport()
 
     # Katheryne, battle pass and mail, then the Miliastra raiment, outfit and battle pass rewards.
@@ -236,7 +236,7 @@ class MacroSuites:
         if cls._ClaimDailies():
             if Lock.IsLocked(Lock.MILIASTRA_DAILY):
                 Logger.Log("Dailies are locked, not entering Miliastra", LogLevel.DEBUG)
-                GlobalReport.Add(Report.MILIASTRA_SKIPPED + Locale.Get("report.miliastra_skipped_dailies"))
+                GlobalReport.AddItem("locked", Report.MILIASTRA, Locale.Get("report.miliastra_skipped_dailies"))
             else:
                 extraWasFree = Lock.IsUnlocked(Lock.MILIASTRA_EXTRA)
                 StatusOverlay.Step(Locale.Get("step.raiment_collection"))
@@ -245,5 +245,5 @@ class MacroSuites:
                 MiliastraRewards.ClaimBattlePass()
                 Miliastra.LeaveMiliastra()
                 cls.ReportMiliastra(True, extraWasFree)
-        GlobalReport.Add(Report.DAILIES_MILIASTRA)
+        GlobalReport.AddItem("info", Report.MACRO, Report.DAILIES_MILIASTRA)
         GlobalReport.EndReport()

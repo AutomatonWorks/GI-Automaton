@@ -5,12 +5,13 @@ from types import SimpleNamespace
 import pytest
 
 from gi_automaton.dailies import BattlePass as BattlePassModule
+from gi_automaton.dailies import CraftingBench as BenchModule
 from gi_automaton.dailies import Mail as MailModule
 from gi_automaton.dailies.BattlePass import BattlePass
 from gi_automaton.dailies.Mail import Mail
 from gi_automaton.i18n import Lang_en
 from gi_automaton.ui_navigation.Game import Game
-from gi_automaton.utils.reporting.Report import GlobalReport, Report
+from gi_automaton.utils.reporting.Report import GlobalReport
 
 NOT_SHOWN = "the game screen did not show up"
 NOT_OPENED = "its screen did not open"
@@ -59,4 +60,30 @@ def test_OnlyAMailboxThatNeverOpenedFails(report, monkeypatch, opens):
     monkeypatch.setattr(Mail.MAIL_EX, "Wait", lambda *_args: not (clicked and opens))
     monkeypatch.setattr(MailModule, "ClickUntil", lambda *args, **_kwargs: bool(clicked.append(args)))
     Mail.ClaimAllMail()
-    assert report == ([Report.MAIL + Report.NOTHING] if opens else _Failed("Mail", NOT_OPENED))
+    empty = [{"status": "nothing", "name": "Mail", "detail": "nothing to claim"}]
+    assert report == (empty if opens else _Failed("Mail", NOT_OPENED))
+
+
+def test_ClaimedMailIsDone(report, monkeypatch):
+    monkeypatch.setattr(Mail, "_CheckMail", lambda: True)
+    monkeypatch.setattr(MailModule, "ClickUntil", lambda *args, **kwargs: True)
+    monkeypatch.setattr(MailModule, "Click", lambda *args: None)
+    Mail.ClaimAllMail()
+    assert report == [{"status": "done", "name": "Mail", "detail": ""}]
+    assert GlobalReport.Dump() == "Report:\n[OK] Mail"
+
+
+@pytest.mark.parametrize(("resin", "crafted", "status"), [
+    (120, 2, "done"),
+    (120, 0, "failed"),
+    (20, 0, "nothing"),
+])
+def test_ResinDistinguishesAnUnconfirmedCraftFromNothingToCraft(report, monkeypatch, resin, crafted, status):
+    readings = iter([resin, 1])
+    monkeypatch.setattr(Game, "ReadNumber", lambda *args: next(readings))
+    monkeypatch.setattr(BenchModule, "BackToScreen", lambda *args: True)
+    monkeypatch.setattr(BenchModule.Lock, "UpdateLock", lambda lock: None)
+    monkeypatch.setattr(BenchModule.CraftingBench, "_CraftBatch", lambda count: crafted)
+    BenchModule.CraftingBench.DoCraftingBench()
+    detail = f"crafted {crafted} (resin {resin}, condensed 1/5)"
+    assert report == [{"status": status, "name": "Resin", "detail": detail}]

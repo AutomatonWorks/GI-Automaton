@@ -1,22 +1,26 @@
+from automaton_commons.i18n.Locale import LocaleText
 from automaton_commons.utils.reporting.ReportCore import ReportCore
 
 
 class Report(ReportCore):
-    MAIL = ReportCore.listPrefix + "Mail"
-    KATH = ReportCore.listPrefix + "Katherine"
-    RESIN = ReportCore.listPrefix + "Resin"
-    FORGE = ReportCore.listPrefix + "Forge"
-    MILIASTRA_DAILIES = ReportCore.listPrefix + "Miliastra Dailies"
-    MILIASTRA_EXTRA = ReportCore.listPrefix + "Miliastra Extra stage"
-    MILIASTRA_EXP = ReportCore.listPrefix + "Miliastra EXP"
-    MILIASTRA_SKIPPED = ReportCore.listPrefix + "Miliastra skipped, "
+    BATTLEPASS = LocaleText("report.battlepass")
+    MAIL = LocaleText("step.mail")
+    KATH = LocaleText("step.katherine")
+    RESIN = LocaleText("report.resin")
+    FORGE = LocaleText("step.forge")
+    MILIASTRA = LocaleText("report.miliastra")
+    MILIASTRA_DAILIES = LocaleText("report.miliastra_dailies")
+    MILIASTRA_EXTRA = LocaleText("report.miliastra_extra")
+    MILIASTRA_EXP = LocaleText("report.miliastra_exp")
+    MACRO = LocaleText("report.macro")
 
-    DAILIES_MILIASTRA = "\n" + ReportCore.comboMacroPrefix + "Do dailies and Miliastra"
-    MILIASTRA_COMBO = "\n" + ReportCore.comboMacroPrefix + "Miliastra Combo"
+    ALREADY_CLAIMED = LocaleText("report.already_claimed")
+    NOTHING_TO_CLAIM = LocaleText("report.nothing_to_claim")
 
-    # `name` is one of the lines above; a failed item is drawn in red, plain text is not
-    def AddFailed(self, name: str, detail: str = "") -> None:
-        self.AddItem("failed", name.removeprefix(ReportCore.listPrefix), detail)
+    DAILIES_ONLY = LocaleText("gui.keybinds.do_dailies")
+    DAILIES_MILIASTRA = LocaleText("gui.keybinds.do_dailies_miliastra")
+    MILIASTRA_COMBO = LocaleText("report.miliastra_combo")
+    ENTER_GAME = LocaleText("report.enter_game")
 
 
 GlobalReport = Report()

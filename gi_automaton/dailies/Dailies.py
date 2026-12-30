@@ -47,7 +47,7 @@ class Dailies:
         for place in cls.PLACES:
             if cls.IsPlaceLocked(place):
                 Logger.Log("Dailies: " + place + " is locked, skipping it", LogLevel.DEBUG)
-                GlobalReport.Add(cls.ReportOf(place) + Report.CLAIMED)
+                GlobalReport.AddItem("locked", cls.ReportOf(place), Report.ALREADY_CLAIMED)
                 continue
             anchors = DailyNation.Candidates(place)
             if len(anchors) > 0:
@@ -74,7 +74,7 @@ class Dailies:
     def _ReportUnreachedStops(cls, stops):
         for stop in stops:
             if stop.place not in cls.reachedPlaces:
-                GlobalReport.AddFailed(cls.ReportOf(stop.place), Locale.Get("dailies.not_reached"))
+                GlobalReport.AddItem("failed", cls.ReportOf(stop.place), Locale.Get("dailies.not_reached"))
 
     @classmethod
     def IsPlaceLocked(cls, place):
@@ -97,7 +97,7 @@ class Dailies:
         cls.reachedPlaces["CraftingBench"] = True
         StatusOverlay.Step(Locale.Get("dailies.step_crafting_resin"))
         if not CraftingBench.OpenCraftingBench():
-            GlobalReport.AddFailed(Report.RESIN)
+            GlobalReport.AddItem("failed", Report.RESIN)
             return False
         return CraftingBench.DoDailyCraft()
 
@@ -107,9 +107,9 @@ class Dailies:
         StatusOverlay.Step(Locale.Get("step.katherine"))
         done = Katherine.OpenKath() and Katherine.DoKath()
         if done:
-            GlobalReport.Add(Report.KATH + Report.DONE)
+            GlobalReport.AddItem("done", Report.KATH)
         else:
-            GlobalReport.AddFailed(Report.KATH)
+            GlobalReport.AddItem("failed", Report.KATH)
         return done
 
     @classmethod
@@ -118,7 +118,7 @@ class Dailies:
         StatusOverlay.Step(Locale.Get("step.forge"))
         done = Forge.OpenForge() and Forge.DoForge()
         if done:
-            GlobalReport.Add(Report.FORGE + Report.DONE)
+            GlobalReport.AddItem("done", Report.FORGE)
         else:
-            GlobalReport.AddFailed(Report.FORGE)
+            GlobalReport.AddItem("failed", Report.FORGE)
         return done
