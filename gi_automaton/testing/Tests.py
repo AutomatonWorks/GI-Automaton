@@ -1,5 +1,5 @@
 from automaton_commons.LibCommon import MoveCameraY, SendKey
-from automaton_commons.screen.navigation.ScreenNav import BackToScreen, IsInScreen
+from automaton_commons.screen.navigation.ScreenNav import BackToScreen, IsInScreen, OpenByKey
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.Constants import Nation
 from gi_automaton.movement.artifacts.SumeruDesertPyramid import SumeruDesertPyramid
@@ -7,7 +7,9 @@ from gi_automaton.movement.dailies.KathMovement import KathMovement
 from gi_automaton.movement.Legs import Legs
 from gi_automaton.teleport.Teleportation import Teleportation
 from gi_automaton.ui_navigation.Game import Game
+from gi_automaton.ui_navigation.Handbook import Handbook
 from gi_automaton.ui_navigation.MapNavigation import MapNavigation
+from gi_automaton.utils.hotkeys.Key import Key
 from yorha import Sleep
 
 # =======================================
@@ -67,3 +69,18 @@ def TestClickOnNation():
     MapNavigation.ClickOnMapMenuOption(Nation.NATLAN)
     Logger.Log("41", LogLevel.DEBUG)
     MapNavigation.ClickOnMapMenuOption(Nation.NOD_KRAI)
+
+
+def TestClickOnHandbookTab():
+    OpenByKey(Key.Handbook, Handbook.CLOSE_BUTTON, Game.UI.IN_GAME, 5000, 50, 20000, 0, 10)
+    Handbook.ClickOnExperienceTab()
+    Sleep(1000)
+    Handbook.ClickOnCommissionsTab()
+    Sleep(1000)
+    Handbook.ClickOnDomainsTab()
+    Sleep(1000)
+    Handbook.ClickOnEnemiesTab()
+    Sleep(1000)
+    Handbook.ClickOnGuideTab()
+    Sleep(1000)
+    Handbook.ClickOnEmbattleTab()
