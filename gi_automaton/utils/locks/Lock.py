@@ -33,5 +33,5 @@ class Lock(LockCore):
         return cls.BOSS_PREFIX + key
 
     @classmethod
-    def ClaimedBosses(cls) -> list[str]:
-        return [boss for boss in cls.BOSSES if cls.IsLocked(boss)]
+    def ClaimedBosses(cls, summary: str = "") -> list[str]:
+        return cls.LockedOf(cls.BOSSES, summary)

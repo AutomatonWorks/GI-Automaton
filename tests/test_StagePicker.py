@@ -31,7 +31,7 @@ def claimed(monkeypatch):
     """The locks held; no test here reads the real files."""
     held = set()
     monkeypatch.setattr(Locale, "Get", staticmethod(lambda key: Lang_en.STRINGS[key]))
-    monkeypatch.setattr(Lock, "IsLocked", classmethod(lambda cls, id_: id_ in held))
+    monkeypatch.setattr(Lock, "LockedOf", classmethod(lambda cls, ids, summary="": [id_ for id_ in ids if id_ in held]))
     monkeypatch.setattr(StageDatabaseCore, "StageTypeDatabase", StageTypeDatabase)
     monkeypatch.setattr(State, "_instance", None)
     monkeypatch.setattr(AccountSettings, "Read", staticmethod(lambda key, default="", account="": default))
@@ -110,6 +110,18 @@ def test_AClaimedBossIsUnavailable(claimed, stageDB):
     stages = stageDB.GetByTypeID(StageType.TROUNCE_DOMAINS)
     assert stageDB.ExtraJson(stages[4]) == {"unavailable": "Already claimed this week", "status": "Claimed"}
     assert stageDB.ExtraJson(stages[5]) == {}
+
+
+def test_OnePickerLogsTheClaimsOnce(claimed, stageDB, monkeypatch):
+    _Today(monkeypatch, MONDAY)
+    summaries = []
+    monkeypatch.setattr(Lock, "LockedOf", classmethod(lambda cls, ids, summary="": summaries.append(summary) or []))
+    stageDB.EnergyPayloadJson()
+    for typeID in COUNTS:
+        stageDB.EnergyTypeJson(typeID)
+        for stage in stageDB.GetByTypeID(typeID).values():
+            stageDB.ExtraJson(stage)
+    assert [summary for summary in summaries if summary != ""] == ["Trounce claims"]
 
 
 def test_EveryBossHasItsLockAndName():

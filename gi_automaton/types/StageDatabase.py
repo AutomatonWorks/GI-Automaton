@@ -49,11 +49,18 @@ class StageDatabase(StageDatabaseCore):
         return max(low, min(high, amount - (amount % self.GetEnergyStepByType(typeID))))
 
     def EnergyNote(self, typeID) -> str:
+        if typeID != StageType.TROUNCE_DOMAINS:
+            return ""
         cheapLeft = self._CheapClaimsLeft()
-        if (typeID != StageType.TROUNCE_DOMAINS) or (cheapLeft == 0):
+        if cheapLeft == 0:
             return ""
         return Locale.Get("stage_picker.cheap_claims_left").format(
             left=cheapLeft, max=TROUNCE_CHEAP_CLAIMS, cost=TROUNCE_CHEAP_COST)
+
+    # Built once for each picker, so the claims get one log line there
+    def EnergyPayloadJson(self, bonusJson: dict | None = None) -> dict:
+        Lock.ClaimedBosses("Trounce claims")
+        return super().EnergyPayloadJson(bonusJson)
 
     @staticmethod
     def _CheapClaimsLeft() -> int:
@@ -71,7 +78,7 @@ class StageDatabase(StageDatabaseCore):
         """Why the stage cannot run today, "" when it can."""
         if hasattr(stage, "rotation") and (not DomainDays.IsOpen(stage.rotation)):
             return Locale.Get("stage_picker.only_open_on").format(days=", ".join(DomainDays.Names(stage.rotation)))
-        if hasattr(stage, "lock") and Lock.IsLocked(stage.lock):
+        if hasattr(stage, "lock") and (len(Lock.LockedOf([stage.lock])) > 0):
             return Locale.Get("stage_picker.already_claimed")
         return ""
 
