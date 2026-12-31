@@ -27,6 +27,7 @@ def test_LoginServerAndNationsAreTheAccountFields(qapp, tmp_path, monkeypatch):
         "Account0.end_screen",
         "Account0.end_in_stygian",
         "Account0.condense_before_stygian",
+        "Account0.PresetModeSkipSelect",
         "Account0.FarmMiliastraExp",
         "Account0.MyriadMisses",
         "Account0.MyriadMissesExtra",

@@ -8,7 +8,7 @@ from automaton_commons.screen.navigation.ScreenNav import BackToScreen, IsInScre
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.utils.locks.Lock import Lock
 from gi_automaton.utils.reporting.Report import GlobalReport, Report
-from yorha import Hotkey, TargetError
+from yorha import Hotkey, Sleep, TargetError
 
 # =======================================
 # Macro functions - For in-game usage
@@ -106,19 +106,24 @@ class MacroSuites:
         gameState.SetCondensedResin(condensed)
         gameState.SetResin(0 if (resin is None) else resin)
 
-    # Reads the resin, opens the stage picker on it and runs the pick. The Handbook stays open behind the picker.
+    # Reads the resin and opens the stage picker on it, the Handbook stays open behind it. False when the user closes it.
     @classmethod
-    def GoToStage(cls) -> None:
+    def _PickStage(cls) -> bool:
         from automaton_commons.gui.menus.StageSelectCore import RunStageSelect
         from gi_automaton.ui_navigation.Game import Game
 
         cls.ReadResin()
         StatusOverlay.Step(Locale.Get("step.picking_stage"))
-        if not RunStageSelect():
-            # The Handbook closes slowly, and a second Esc would open the pause menu
-            BackToScreen(Game.UI.IN_GAME, 10, 2000, 300)
-            return
-        cls.RunPickedStage()
+        if RunStageSelect():
+            return True
+        # The Handbook closes slowly, and a second Esc would open the pause menu
+        BackToScreen(Game.UI.IN_GAME, 10, 2000, 300)
+        return False
+
+    @classmethod
+    def GoToStage(cls) -> None:
+        if cls._PickStage():
+            cls.RunPickedStage()
 
     # What the picker's Start does. State holds the pick: GetStageTypeID, GetStageID, GetRuns (the resin of each run),
     # GetCondensedRuns and GetTeamPreset (0 is the team selected in the game).
@@ -247,19 +252,23 @@ class MacroSuites:
     # Katheryne, then battle pass and mail. False when Katheryne failed: nothing after her is claimed then.
     @classmethod
     def _ClaimDailies(cls) -> bool:
-        from gi_automaton.dailies.BattlePass import BattlePass
-        from gi_automaton.dailies.Mail import Mail
-
         StatusOverlay.Step(Locale.Get("step.katherine"))
         if not cls.ClaimKath():
             GlobalReport.AddItem("failed", Report.KATH)
             return False
         GlobalReport.AddItem("done", Report.KATH)
+        cls._ClaimPassAndMail()
+        return True
+
+    @staticmethod
+    def _ClaimPassAndMail() -> None:
+        from gi_automaton.dailies.BattlePass import BattlePass
+        from gi_automaton.dailies.Mail import Mail
+
         StatusOverlay.Step(Locale.Get("step.battle_pass"))
         BattlePass.ClaimBattlePass()
         StatusOverlay.Step(Locale.Get("step.mail"))
         Mail.ClaimAllMail()
-        return True
 
     # Katheryne, then battle pass and mail, from anywhere in the open world.
     # Use from anywhere after completing dailies. Will tp to the configured Kath.
@@ -293,3 +302,133 @@ class MacroSuites:
                 cls.ReportMiliastra(True, extraWasFree)
         GlobalReport.AddItem("info", Report.MACRO, Report.DAILIES_MILIASTRA)
         GlobalReport.EndReport()
+
+    # =======================================
+    # Dailies and resin. Not finished: nothing fights yet, the stage ends at its domain's door.
+    # =======================================
+
+    @staticmethod
+    def _BackToWorld() -> None:
+        from gi_automaton.suites.LauncherSuites import LauncherSuites
+
+        LauncherSuites.ReturnToWorld()
+
+    @staticmethod
+    def _AddError(error: Exception) -> None:
+        from gi_automaton.suites.LauncherSuites import LauncherSuites
+
+        Logger.Log(str(error), LogLevel.ERROR)
+        Logger.Log(traceback.format_exc(), LogLevel.ERROR)
+        GlobalReport.AddError(error)
+        LauncherSuites.BackToGame()
+
+    @staticmethod
+    def _EndRun(macroName: str, status: str = "completed") -> None:
+        from gi_automaton.ui_navigation.Game import Game
+
+        Game.EndScreen(status)
+        GlobalReport.AddItem("info", Report.MACRO, macroName)
+        GlobalReport.EndReport()
+
+    # The stage comes first: the resin it spends counts for the battle pass
+    @classmethod
+    def _RunStage(cls) -> None:
+        from gi_automaton.ui_navigation.Game import Game
+
+        cls.RunPickedStage()
+        GlobalReport.AddItem("nothing", Report.COMBAT, Report.NOT_BUILT)
+        Sleep(Game.ARRIVAL_MS)
+
+    # All the resin there is on the saved stage. False when there is nothing to run, the report says why.
+    @classmethod
+    def _PlanPreset(cls, typeID: int, stageID: int) -> bool:
+        from gi_automaton.Constants import Condensed
+        from gi_automaton.gui.StageSelectLogic import PlanRuns
+        from gi_automaton.types.StageDatabase import StageDatabase
+        from gi_automaton.types.State import State
+
+        gameState = State.GetInstance()
+        stageDB = StageDatabase.GetInstance()
+        PlanRuns(typeID, stageID, 0)
+        GlobalReport.SetHeader(Report.CombatHeader())
+        closed = stageDB.UnavailableReason(stageDB.GetByIDs(typeID, stageID))
+        if closed != "":
+            GlobalReport.AddItem("nothing", Report.COMBAT, closed)
+            return False
+        cls.ReadResin()
+        gameState.SetCondensedRuns(min(gameState.GetCondensedResin() or 0, Condensed.MAX_OWNED))
+        PlanRuns(typeID, stageID, gameState.GetResin())
+        if (len(gameState.GetRuns()) > 0) or (gameState.GetCondensedRuns() > 0):
+            return True
+        if gameState.GetOcrResin() is None:
+            GlobalReport.AddItem("failed", Report.COMBAT, Report.RESIN_UNREAD)
+        else:
+            GlobalReport.AddItem("nothing", Report.COMBAT, Report.NO_RESIN)
+        cls._BackToWorld()
+        return False
+
+    # Reads the resin, opens the stage picker, runs the pick and claims the dailies.
+    # False when the user closes the picker, None after an error, which is already reported.
+    @classmethod
+    def DoDailiesEnergy(cls, withEndScreen: bool = True):
+        Logger.Log("--------------------------Launching DoDailiesEnergy--------------------------", LogLevel.DEBUG)
+        GlobalReport.Clear()
+        try:
+            cls._BackToWorld()
+            if not cls._PickStage():
+                return False
+            GlobalReport.SetHeader(Report.CombatHeader())
+            cls._RunStage()
+            cls._ClaimDailies()
+        except Exception as error:
+            cls._AddError(error)
+            cls._EndRun(Report.DAILIES_ENERGY, "error")
+            return None
+        if withEndScreen:
+            cls._EndRun(Report.DAILIES_ENERGY)
+        Logger.Log("--------------------------Finished DoDailiesEnergy!--------------------------", LogLevel.DEBUG)
+        return True
+
+    # The account's saved stage without the picker, then the claims. False when no stage is saved.
+    # withKath: off right after the game started, the day's commissions are not done yet then.
+    @classmethod
+    def DoDailiesEnergyPreset(cls, withEndScreen: bool = True, macroName: str = "", withKath: bool = True) -> bool:
+        from automaton_commons.gui.menus.StageSelectCore import PresetStageIDs
+
+        Logger.Log("--------------------------Launching DoDailiesEnergyPreset--------------------------", LogLevel.DEBUG)
+        typeID, stageID = PresetStageIDs()
+        if (typeID == 0) or (stageID == 0):
+            Logger.Log("Preset stage not configured, aborting.", LogLevel.ERROR)
+            GlobalReport.AlertOrError(Locale.Get("preset.not_configured"))
+            return False
+        GlobalReport.Clear()
+        try:
+            cls._BackToWorld()
+            if cls._PlanPreset(typeID, stageID):
+                cls._RunStage()
+            if withKath:
+                cls._ClaimDailies()
+            else:
+                cls._ClaimPassAndMail()
+        except Exception as error:
+            cls._AddError(error)
+        if withEndScreen:
+            cls._EndRun(macroName or Report.DAILIES_ENERGY_PRESET)
+        Logger.Log("--------------------------Finished DoDailiesEnergyPreset!--------------------------", LogLevel.DEBUG)
+        return True
+
+    # DoDailiesEnergy (or its saved-stage variant), then the Miliastra combo.
+    @classmethod
+    def DoEverything(cls, usePreset: bool = False) -> None:
+        started = cls.DoDailiesEnergyPreset(False) if usePreset else cls.DoDailiesEnergy(False)
+        if started:
+            cls.FinishEverything(Report.EVERYTHING)
+
+    # What Do everything adds to the dailies and the resin, with the end screen and the report.
+    @classmethod
+    def FinishEverything(cls, macroName: str) -> None:
+        try:
+            cls.MiliastraCombo(False)
+        except Exception as error:
+            cls._AddError(error)
+        cls._EndRun(macroName)

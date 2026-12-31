@@ -19,7 +19,7 @@ from automaton_commons import LibCommon
 from automaton_commons.gui import ConfigPayloadCore
 from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.gui.menus import AccountSelectorCore, MacroMenuCore, StageSelectCore
-from automaton_commons.gui.menus.StageSelectCore import PrepareStageSelect
+from automaton_commons.gui.menus.StageSelectCore import PrepareStageSelect, PresetStageChosen
 from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n import Locale as LocaleModule
 from automaton_commons.i18n.Locale import Locale
@@ -184,10 +184,24 @@ def RunLaunchMode(launchMode, stageChosen) -> None:
         case LaunchOption.DAILIES:
             Logger.Log("Launch Mode selected: Launch + Enter + BP", LogLevel.INFO)
             StatusOverlay.RunMacro(buttons[LaunchOption.DAILIES]["label"], lambda: LauncherSuites.PlayGameDailies())
+        case LaunchOption.DAILIES_ENERGY:
+            Logger.Log("Launch Mode selected: Launch + Enter + DoDailiesEnergyPreset", LogLevel.INFO)
+            if not PresetStageChosen(stageChosen):
+                # Cancelling the picker must not leave the user with no window at all
+                LaunchFlow.ShowMenu()
+                return
+            StatusOverlay.RunMacro(buttons[LaunchOption.DAILIES_ENERGY]["label"],
+                                   lambda: LauncherSuites.PlayGameDailiesEnergyPreset())
         case LaunchOption.DAILIES_MILIASTRA:
             Logger.Log("Launch Mode selected: Launch + Enter + BP + Miliastra", LogLevel.INFO)
             StatusOverlay.RunMacro(buttons[LaunchOption.DAILIES_MILIASTRA]["label"],
                                    lambda: LauncherSuites.PlayGameDailiesMiliastra())
+        case LaunchOption.EVERYTHING:
+            Logger.Log("Launch Mode selected: Launch + Enter + DoDailiesEnergyPreset + Miliastra", LogLevel.INFO)
+            if not PresetStageChosen(stageChosen):
+                LaunchFlow.ShowMenu()
+                return
+            StatusOverlay.RunMacro(buttons[LaunchOption.EVERYTHING]["label"], lambda: LauncherSuites.PlayGameEverything())
         case _:
             Logger.Log("No valid mode found, opening the launch menu.", LogLevel.INFO)
             LaunchFlow.ShowMenu()
@@ -237,8 +251,12 @@ def HotkeyDefs() -> list[dict]:
 
         {"name": "DoDailiesHK", "default": "~F7", "opt": "P0 T1",
          "func": _Run("Do dailies", _Macro("suites.MacroSuites", "MacroSuites", "DoDailies"))},
-        {"name": "DoDailiesMiliastraHK", "default": "~F8", "opt": "P0 T1",
+        {"name": "DoDailiesMiliastraHK", "default": "~NumpadAdd", "opt": "P0 T1",
          "func": _Run("Do dailies and Miliastra", _Macro("suites.MacroSuites", "MacroSuites", "DoDailiesMiliastra"))},
+        {"name": "DoDailiesEnergyHK", "default": "~F11", "opt": "P0 T1",
+         "func": _Run("Do dailies and resin", _Macro("suites.MacroSuites", "MacroSuites", "DoDailiesEnergy"))},
+        {"name": "DoDailiesEnergyPresetHK", "default": "~Alt & F11", "opt": "P0 T1",
+         "func": _Run("Do preset stage", _Macro("suites.MacroSuites", "MacroSuites", "DoDailiesEnergyPreset"))},
 
         {"name": "HandleContextHK", "default": "~XButton1", "opt": "P0 T1",
          "func": _Run("Current context", _Macro("suites.MacroSuites", "MacroSuites", "HandleCurrentContext"))},

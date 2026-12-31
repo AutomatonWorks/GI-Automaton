@@ -263,7 +263,7 @@ class Game(GameCore):
         return IniValidator.ValidateNumberOption(AccountSettings.Read("end_screen", 1), 3)
 
     @staticmethod
-    def _EndsInStygian() -> bool:
+    def EndsInStygian() -> bool:
         return (str(AccountSettings.Read("end_in_stygian", 0)).strip() == "1") and StygianOutbreak.IsRunning()
 
     @classmethod
@@ -273,7 +273,7 @@ class Game(GameCore):
     # The active account's Outbreak switch goes before the place and screen given
     @classmethod
     def EndLikeARun(cls, location: int, endScreen: int) -> str:
-        if cls._EndsInStygian():
+        if cls.EndsInStygian():
             Logger.Log("The Disturbance Outbreak runs -> ending in Stygian.", LogLevel.DEBUG)
             if str(AccountSettings.Read("condense_before_stygian", 0)).strip() == "1":
                 # CraftingBench imports Game, so it is imported here

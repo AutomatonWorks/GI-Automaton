@@ -1,6 +1,7 @@
 import os
 import traceback
 
+from automaton_commons.gui.menus.StageSelectCore import PresetStageIDs
 from automaton_commons.gui.overlay.OverlayNotice import OverlayNotice
 from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
@@ -80,6 +81,34 @@ class LauncherSuites(LauncherCore):
         Logger.Log("-------Launching PlayGameDailiesMiliastra! (via EnterGame)-------", LogLevel.DEBUG)
         if cls._EnterAndClaim(Report.DAILIES_MILIASTRA, withMiliastra=True):
             Logger.Log("--------Finished PlayGameDailiesMiliastra! (via EnterGame)--------", LogLevel.DEBUG)
+
+    # Checks the saved stage, enters the game, then DoDailiesEnergyPreset with its report.
+    @classmethod
+    def PlayGameDailiesEnergyPreset(cls, withEndScreen: bool = True) -> bool:
+        from gi_automaton.suites.PresetNotice import PresetNotice
+
+        Logger.Log("-------Launching PlayGameDailiesEnergyPreset! (via EnterGame)-------", LogLevel.DEBUG)
+        typeID, stageID = PresetStageIDs()
+        if (typeID == 0) or (stageID == 0):
+            cls._AbortPreset(Locale.Get("launch.preset.no_stage"))
+            return False
+
+        StatusOverlay.Step(Locale.Get("step.entering_game"))
+        PresetNotice.Show(typeID, stageID, everything=(not withEndScreen))
+        if not cls.EnterGameOrEnd():
+            return False
+
+        MacroSuites.DoDailiesEnergyPreset(withEndScreen, Report.DAILIES_ENERGY + Report.ENTER_GAME, withKath=False)
+        Logger.Log("--------Finished PlayGameDailiesEnergyPreset! (via EnterGame)--------", LogLevel.DEBUG)
+        return True
+
+    # PlayGameDailiesEnergyPreset, then the Miliastra combo.
+    @classmethod
+    def PlayGameEverything(cls) -> None:
+        Logger.Log("-------Launching PlayGameEverything! (via EnterGame)-------", LogLevel.DEBUG)
+        if cls.PlayGameDailiesEnergyPreset(False):
+            MacroSuites.FinishEverything(Report.EVERYTHING + Report.ENTER_GAME)
+            Logger.Log("--------Finished PlayGameEverything! (via EnterGame)--------", LogLevel.DEBUG)
 
     # False when the game could not be entered; the error is already reported then.
     @classmethod

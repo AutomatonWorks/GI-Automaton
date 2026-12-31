@@ -61,10 +61,9 @@ BATTLE_PREPARATION = 3  # end_screen, exists only at Stygian
 MILIASTRA_LOCATION = 3  # end_location, it ends in Popular Wonderlands whatever the end screen
 
 ACCOUNT_NAME_KEY = "AccountName"
-# "" gates the associated UI off.
-PRESET_TYPE_KEY = ""
-PRESET_STAGE_KEY = ""
-PRESET_SKIP_KEY = ""
+PRESET_TYPE_KEY = "PresetModeStageTypeID"
+PRESET_STAGE_KEY = "PresetModeStageID"
+PRESET_SKIP_KEY = "PresetModeSkipSelect"
 OPTIMIZE_RUNS = False
 DEV_ROWS = (
     (
@@ -132,8 +131,9 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
     def Rk(key: str, labelKey: str, labelDefault: str) -> Setting:
         return Gk(key, labelKey, labelDefault, MYRIAD_KEYS)
 
-    def Hk(key: str, labelKey: str, labelDefault: str) -> Setting:
-        return HotkeySetting(key, Kt(labelKey, labelDefault), default=CONF.Default("HotkeySettings", key))
+    def Hk(key: str, labelKey: str, labelDefault: str, notWorking: bool = False) -> Setting:
+        return HotkeySetting(key, Kt(labelKey, labelDefault), default=CONF.Default("HotkeySettings", key),
+                             notWorking=notWorking)
 
     def Qk(key: str, labelDefault: str) -> Setting:
         return QolKeySetting(CONF, strings, key, labelDefault, group=QOL_DIALOGUE_KEYS)
@@ -167,6 +167,8 @@ def KeybindsSchema(strings: dict | None = None) -> list[SettingTab]:
                 Kt("section_combos", "Hotkeys - Suites and menus"),
                 Hk("DoDailiesHK", "do_dailies", "Do dailies"),
                 Hk("DoDailiesMiliastraHK", "do_dailies_miliastra", "Do dailies and Miliastra"),
+                Hk("DoDailiesEnergyHK", "do_dailies_energy", "Do dailies and resin", notWorking=True),
+                Hk("DoDailiesEnergyPresetHK", "do_dailies_energy_preset", "Do preset stage", notWorking=True),
                 Hk("TeleportMenuHK", "navigation_gui", "Navigation menu"),
             ),
             AccountSwitcherSection(CONF, strings),
@@ -295,6 +297,16 @@ def _CondenseBeforeStygian(At: Callable[[str, str], str]) -> Setting:
     )
 
 
+# The stage itself is no Setting: the form puts the button that opens its picker in front of this row
+def _PresetGroup(At: Callable[[str, str], str]) -> SettingGroup:
+    return Group(At("group.auto_farm", "Preset stage"), [BoolSetting(
+        PRESET_SKIP_KEY,
+        At("preset_skip.label", "Skip stage picker"),
+        default=ACCOUNTS.Default("Account", PRESET_SKIP_KEY),
+        help=At("preset_skip.help", "Run saved stage, no picker."),
+    )])
+
+
 def _MiliastraGroup(At: Callable[[str, str], str]) -> SettingGroup:
     farmMiliastraExp = BoolSetting(
         "FarmMiliastraExp",
@@ -390,6 +402,7 @@ def AccountSchema(
         Group("", [accountName, mail], [server, password], [uid]),
         Group(At("group.dailies", "Dailies"), [bench, kath], [forge]),
         Group(At("group.run", "Run options"), EndSettings(strings), [_EndInStygian(At)], [_CondenseBeforeStygian(At)]),
+        _PresetGroup(At),
         _MiliastraGroup(At),
         _MyriadGroup(At),
     ]

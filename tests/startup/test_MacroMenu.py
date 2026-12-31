@@ -1,4 +1,4 @@
-"""The macro menu's account row: the account dropdown and the Account switcher button, with no stage picker."""
+"""The macro menu's account row: the account dropdown, the Account switcher button and the preset stage."""
 
 from pathlib import Path
 
@@ -63,7 +63,8 @@ def test_TheMenuShowsTheAccountsAndTheirSwitcher(qapp, savedAccounts):
     combo = menu._accountCombo
     assert [combo.itemText(index) for index in range(combo.count())] == ["Main", "Second"]
     assert combo.currentText() == "Second"
-    assert menu._presetButton is None
+    assert menu._presetButton.text() == "not set"
+    assert [button.text() for button in menu._buttons if button.notWorking] == ["Do dailies and resin", "Do everything"]
 
     switcher = next(button for button in menu.findChildren(QPushButton) if button.text() == "Account switcher")
     switcher.click()

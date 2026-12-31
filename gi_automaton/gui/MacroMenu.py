@@ -1,4 +1,5 @@
 from automaton_commons.gui.menus.MacroMenuCore import MacroMenuCore
+from automaton_commons.gui.menus.StageSelectCore import PresetSkipReady
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.screen.navigation.ScreenNav import IsInScreen
 
@@ -64,12 +65,21 @@ class MacroMenu(MacroMenuCore):
                 {"id": "fishing_auto_aim", "label": Locale.Get("macro.label.fishing_auto_aim"),
                  "run": lambda: _Fishing().RunAutoAim(), "gui": True},
             ]},
-            {"title": Locale.Get("macro.section.combo"), "cols": 3, "items": [
+            {"title": Locale.Get("macro.section.combo"), "cols": 3, "rows": [3, 2], "items": [
                 {"id": "do_commissions", "label": Locale.Get("macro.label.do_commissions"), "run": _Commissions},
                 {"id": "miliastra_combo", "label": Locale.Get("macro.label.miliastra_combo"),
                  "run": lambda: _Suites().MiliastraCombo()},
                 {"id": "only_miliastra", "label": Locale.Get("macro.label.only_miliastra"),
                  "run": lambda: _Suites().OnlyMiliastraEXP()},
+                {"id": "do_dailies_energy", "label": Locale.Get("macro.label.do_dailies_energy"),
+                 "run": lambda: _Suites().DoDailiesEnergy(),
+                 "menuRun": lambda: (_Suites().DoDailiesEnergyPreset() if PresetSkipReady()
+                                     else _Suites().DoDailiesEnergy()),
+                 "gui": True, "notWorking": True},
+                {"id": "do_everything", "label": Locale.Get("macro.label.do_everything"),
+                 "run": lambda: _Suites().DoEverything(),
+                 "menuRun": lambda: _Suites().DoEverything(PresetSkipReady()),
+                 "gui": True, "notWorking": True},
             ]},
         ]
 

@@ -72,26 +72,26 @@ def test_MiliastraTabWritesItsOwnKeysApartFromTeyvat(qapp, tmp_path):
 def test_EachModesKeysOnlyClashAmongThemselves(qapp, tmp_path):
     editor = KeybindsEditor(tmp_path / "k.conf")
     editor._controls["GameKeySettings.handbook_key"].SetValue("F10")
-    editor._controls["GameKeySettings.mw_room_key"].SetValue("F11")
+    editor._controls["GameKeySettings.mw_room_key"].SetValue("F9")
     editor._controls["GameKeySettings.myriad_key_1"].SetValue("F12")
     assert editor._HotkeyConflict("GameKeySettings.events_key", "F10") == "Handbook"
-    assert editor._HotkeyConflict("GameKeySettings.events_key", "F11") == ""
+    assert editor._HotkeyConflict("GameKeySettings.events_key", "F9") == ""
     assert editor._HotkeyConflict("GameKeySettings.events_key", "F12") == ""
-    assert editor._HotkeyConflict("GameKeySettings.mw_pass_key", "F11") == "Room"
+    assert editor._HotkeyConflict("GameKeySettings.mw_pass_key", "F9") == "Room"
     assert editor._HotkeyConflict("GameKeySettings.mw_pass_key", "F10") == ""
     assert editor._HotkeyConflict("GameKeySettings.mw_pass_key", "F12") == ""
     assert editor._HotkeyConflict("GameKeySettings.myriad_key_2", "F12") == "Lane 1"
     assert editor._HotkeyConflict("GameKeySettings.myriad_key_2", "F10") == ""
-    assert editor._HotkeyConflict("GameKeySettings.myriad_key_2", "F11") == ""
+    assert editor._HotkeyConflict("GameKeySettings.myriad_key_2", "F9") == ""
 
 
 def test_QolMenusAndDialogueKeysOnlyClashAmongThemselves(qapp, tmp_path):
     editor = KeybindsEditor(tmp_path / "k.conf")
     editor._controls["QoLKeys.qol_up"].SetValue("F10")
-    editor._controls["QoLKeys.qol_dialogue_auto"].SetValue("F11")
+    editor._controls["QoLKeys.qol_dialogue_auto"].SetValue("F9")
     assert editor._HotkeyConflict("QoLKeys.qol_down", "F10") == "Up"
-    assert editor._HotkeyConflict("QoLKeys.qol_down", "F11") == ""
-    assert editor._HotkeyConflict("QoLKeys.qol_dialogue_log", "F11") == "Auto"
+    assert editor._HotkeyConflict("QoLKeys.qol_down", "F9") == ""
+    assert editor._HotkeyConflict("QoLKeys.qol_dialogue_log", "F9") == "Auto"
     assert editor._HotkeyConflict("QoLKeys.qol_dialogue_log", "F10") == ""
 
 
@@ -104,6 +104,13 @@ def test_KeybindsShareOneHotkeysettingsSection(qapp, tmp_path):
         "Hotkeys - Macros",
         "Hotkeys - Suites and menus",
     ]
+
+
+def test_TheUnfinishedHotkeysAreMarkedAndShareNoDefault(qapp):
+    hotkeys = [s for tab in KeybindsSchema() for sec in tab.sections for s in sec.settings if s.type == "hotkey"]
+    assert [s.key for s in hotkeys if s.notWorking] == ["DoDailiesEnergyHK", "DoDailiesEnergyPresetHK"]
+    defaults = [s.default for s in hotkeys if s.default]
+    assert len(defaults) == len(set(defaults))
 
 
 def test_EveryGameKeyTheAutomatonReadsHasADefaultAndAKeybindsRow(qapp, tmp_path):

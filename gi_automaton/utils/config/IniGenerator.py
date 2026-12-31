@@ -72,7 +72,10 @@ CONF = IniFile(
                       open_game - Open the game
                       log_in - Log in
                       dailies - Do dailies
-                      dailies_miliastra - Do dailies and Miliastra"""),
+                      dailies_energy - Do dailies and resin (not finished yet)
+                      dailies_miliastra - Do dailies and Miliastra
+                      everything - Do everything (not finished yet)"""),
+            Key("localStageChosen", 0, "Set by the launch window for one run, the automaton clears it"),
             Key("show_report", 1, "Show a report at the end of a macro to see what it has done"),
             *OverlayKeys(),
             Key("activeAccount", 0, "Which account the automaton runs as. Value: 0-9"),
@@ -156,9 +159,13 @@ CONF = IniFile(
                 ### Combo macros ###
                 DoDailies = "Kath, Battle Pass, Mail"
                 DoDailiesMiliastra = "Kath, Battle Pass, Mail and Miliastra Dailies"
+                DoDailiesEnergy = "Stage picker, its domain, then DoDailies", not finished yet: it does not fight
+                DoDailiesEnergyPreset = "DoDailiesEnergy" on the saved stage, without the picker
                 """,
-            Key("DoDailiesHK", "~NumpadMult"),
+            Key("DoDailiesHK", "F7"),
             Key("DoDailiesMiliastraHK", "~NumpadAdd"),
+            Key("DoDailiesEnergyHK", "F11"),
+            Key("DoDailiesEnergyPresetHK", "~Alt & F11"),
             r"""
                 ### Macro menu ###
                 Shows all macros or teleport targets in an menu
@@ -305,6 +312,9 @@ ACCOUNTS = IniFile(
             Key("MyriadMissesExtra", 0, "Up to this many more misses per song, picked at random. 0 = always MyriadMisses"),
             # the team each stage of the picker remembers, <typeId>-<stageId>:<teamId>
             Key("StageTeams", ""),
+            Key("PresetModeSkipSelect", 0),
+            Key("PresetModeStageTypeID", 0),
+            Key("PresetModeStageID", 0),
         ], repeated=True),
         Section("Accounts", [Key("nextId", 0)]),
     ],

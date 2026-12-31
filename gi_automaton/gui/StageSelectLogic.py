@@ -37,14 +37,9 @@ class StageSelectHooks(StageSelectHooksCore):
     @staticmethod
     def ProcessSelection(typeID, stageID, amount) -> bool:
         gameState = State.GetInstance()
-        stageDB = StageDatabase.GetInstance()
         pickerResin = gameState.GetResin()
 
-        gameState.SetStageTypeID(typeID)
-        gameState.SetStageID(stageID)
-        gameState.SetResin(stageDB.RoundEnergy(amount, typeID))
-        gameState.SetRuns(stageDB.SplitEnergy(gameState.GetResin(), typeID, stageID))
-        gameState.SetTeamPreset(StageTeams.TeamFor(typeID, stageID))
+        PlanRuns(typeID, stageID, amount)
         SaveState()
         if ShowConfirmMsgBox():
             return True
@@ -53,6 +48,17 @@ class StageSelectHooks(StageSelectHooksCore):
             gameState.SetResin(pickerResin)
         Logger.Log("Stage not confirmed, back to the picker", LogLevel.DEBUG)
         return False
+
+
+# Leaves the stage, its runs for `amount` resin and its team in the state. The condensed runs are set apart.
+def PlanRuns(typeID, stageID, amount) -> None:
+    gameState = State.GetInstance()
+    stageDB = StageDatabase.GetInstance()
+    gameState.SetStageTypeID(typeID)
+    gameState.SetStageID(stageID)
+    gameState.SetResin(stageDB.RoundEnergy(amount, typeID))
+    gameState.SetRuns(stageDB.SplitEnergy(gameState.GetResin(), typeID, stageID))
+    gameState.SetTeamPreset(StageTeams.TeamFor(typeID, stageID))
 
 
 # The summary of the pick as OK/Cancel. True on OK.

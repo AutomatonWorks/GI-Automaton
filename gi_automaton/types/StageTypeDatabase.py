@@ -28,6 +28,10 @@ class StageTypeDatabase(StageTypeDatabaseCore):
             "maxCount": Condensed.MAX_OWNED, "count": State.GetInstance().GetCondensedRuns(),
         }}
 
+    # The weekly claims are only spent on a boss someone picked
+    def PresetAllowed(self, typeID) -> bool:
+        return typeID != StageType.TROUNCE_DOMAINS
+
     def GetDomainOption(self, typeID) -> int:
         """The type's entry in the Handbook's Domains tab."""
         return self.GetById(typeID).domainOption
