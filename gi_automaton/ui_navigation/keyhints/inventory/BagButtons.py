@@ -1,8 +1,8 @@
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
-from automaton_commons.screen.navigation.ButtonKeys import ButtonKeys
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.hotkeys.QoLKey import QoLKey
 from gi_automaton.screen.Offset import Offset
+from gi_automaton.ui_navigation.keyhints.CursorBackKeys import CursorBackKeys
 from gi_automaton.ui_navigation.keyhints.inventory.BagTabs import BagTabMarker, BagTabs
 from gi_automaton.ui_navigation.keyhints.KeyCaps import KeyCaps
 
@@ -39,11 +39,11 @@ class BagButtons:
 
     @classmethod
     def All(cls) -> list:
-        weaponKeys = ButtonKeys("BagWeapons", BagTabMarker([BagTabs.WEAPONS]),
-                                {QoLKey.ThirdAction: cls.WEAPON_LOCK}, KeyCaps.CORNER,
-                                {QoLKey.ThirdAction: cls.WEAPON_LOCK_CAP})
-        artifactKeys = ButtonKeys("BagArtifactButtons", BagTabMarker([BagTabs.ARTIFACTS]),
-                                  {QoLKey.ThirdAction: cls.ARTIFACT_LOCK, QoLKey.SecondAction: cls.SALVAGE},
-                                  KeyCaps.CORNER,
-                                  {QoLKey.ThirdAction: cls.ARTIFACT_LOCK_CAP, QoLKey.SecondAction: cls.SALVAGE_CAP})
+        weaponKeys = CursorBackKeys("BagWeapons", BagTabMarker([BagTabs.WEAPONS]),
+                                    {QoLKey.ThirdAction: cls.WEAPON_LOCK}, KeyCaps.CORNER,
+                                    {QoLKey.ThirdAction: cls.WEAPON_LOCK_CAP})
+        artifactKeys = CursorBackKeys("BagArtifactButtons", BagTabMarker([BagTabs.ARTIFACTS]),
+                                      {QoLKey.ThirdAction: cls.ARTIFACT_LOCK, QoLKey.SecondAction: cls.SALVAGE},
+                                      KeyCaps.CORNER,
+                                      {QoLKey.ThirdAction: cls.ARTIFACT_LOCK_CAP, QoLKey.SecondAction: cls.SALVAGE_CAP})
         return [weaponKeys, artifactKeys]

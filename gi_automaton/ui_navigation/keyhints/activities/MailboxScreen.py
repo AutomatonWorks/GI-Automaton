@@ -2,14 +2,14 @@ from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Re
 from automaton_commons.screen.markers.AllMarkers import AllMarkers
 from automaton_commons.screen.markers.OcrMarker import OcrMarker
 from automaton_commons.screen.markers.PixelMarker import PixelMarker
-from automaton_commons.screen.navigation.ButtonKeys import ButtonKeys
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.hotkeys.QoLKey import QoLKey
 from gi_automaton.screen.Offset import Offset
+from gi_automaton.ui_navigation.keyhints.CursorBackKeys import CursorBackKeys
 from gi_automaton.ui_navigation.keyhints.KeyCaps import KeyCaps
 
 
-class MailboxScreen(ButtonKeys):
+class MailboxScreen(CursorBackKeys):
 
     TITLE = PixelDef("", Position.L, AspectRatio.U, "MailboxScreen.TITLE", {
         Resolution.FHD: [200, 30, 330, 64, Offset.NONE],

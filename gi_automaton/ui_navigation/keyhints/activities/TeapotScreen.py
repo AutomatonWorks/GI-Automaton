@@ -7,6 +7,7 @@ from automaton_commons.screen.navigation.ItemGrid import ItemGrid
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.hotkeys.QoLKey import QoLKey
 from gi_automaton.screen.Offset import Offset
+from gi_automaton.ui_navigation.keyhints.CursorBackKeys import CursorBackKeys
 from gi_automaton.ui_navigation.keyhints.KeyCaps import KeyCaps
 
 
@@ -132,15 +133,15 @@ class TeapotScreen:
             PixelMarker([cls.OBTAIN_ALL_PILL, cls.OBTAIN_ALL_DISC], cls.PIXEL_VARIATION),
             OcrMarker(cls.CREATION_TITLE, "screen.creation_furnishings")
         )
-        creation = ButtonKeys("TeapotCreation", creationMarker, {QoLKey.SecondAction: cls.OBTAIN_ALL},
-                              KeyCaps.CORNER, {QoLKey.SecondAction: cls.OBTAIN_ALL_CAP})
+        creation = CursorBackKeys("TeapotCreation", creationMarker, {QoLKey.SecondAction: cls.OBTAIN_ALL},
+                                  KeyCaps.CORNER, {QoLKey.SecondAction: cls.OBTAIN_ALL_CAP})
 
         schematicsMarker = AllMarkers(
             PixelMarker([cls.SCHEMATICS_TAB, cls.FILTER_EDGE], cls.PIXEL_VARIATION),
             OcrMarker(cls.CREATION_TITLE, "screen.creation_furnishings")
         )
-        schematics = ButtonKeys("TeapotSchematics", schematicsMarker, {QoLKey.SecondAction: cls.FILTER},
-                                KeyCaps.CORNER, {QoLKey.SecondAction: cls.FILTER_CAP})
+        schematics = CursorBackKeys("TeapotSchematics", schematicsMarker, {QoLKey.SecondAction: cls.FILTER},
+                                    KeyCaps.CORNER, {QoLKey.SecondAction: cls.FILTER_CAP})
 
         filterPanelMarker = AllMarkers(
             PixelMarker([cls.CONFIRM_FILTER_PILL], cls.PIXEL_VARIATION),
@@ -153,10 +154,10 @@ class TeapotScreen:
             PixelMarker([cls.RANK_BONUS_PILL, cls.RANK_BONUS_DISC], cls.PIXEL_VARIATION),
             OcrMarker(cls.SPIRIT_TITLE, "screen.companions_hosted")
         )
-        spirit = ButtonKeys("TeapotSpirit", spiritMarker,
-                            {QoLKey.MainAction: cls.CAULDRON, QoLKey.SecondAction: cls.COMPANION_REWARD},
-                            KeyCaps.CORNER,
-                            {QoLKey.MainAction: cls.CAULDRON_CAP, QoLKey.SecondAction: cls.COMPANION_REWARD_CAP})
+        spirit = CursorBackKeys("TeapotSpirit", spiritMarker,
+                                {QoLKey.MainAction: cls.CAULDRON, QoLKey.SecondAction: cls.COMPANION_REWARD},
+                                KeyCaps.CORNER,
+                                {QoLKey.MainAction: cls.CAULDRON_CAP, QoLKey.SecondAction: cls.COMPANION_REWARD_CAP})
 
         depotMarker = AllMarkers(
             PixelMarker([cls.DEPOT_Q_CAP, cls.DEPOT_E_CAP], cls.PIXEL_VARIATION),

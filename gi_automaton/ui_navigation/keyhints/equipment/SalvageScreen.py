@@ -7,6 +7,7 @@ from automaton_commons.screen.navigation.ItemGrid import ItemGrid
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.hotkeys.QoLKey import QoLKey
 from gi_automaton.screen.Offset import Offset
+from gi_automaton.ui_navigation.keyhints.CursorBackKeys import CursorBackKeys
 from gi_automaton.ui_navigation.keyhints.KeyCaps import KeyCaps
 
 
@@ -119,9 +120,9 @@ class SalvageScreen:
         )
         grid = ItemGrid("Salvage", marker, cls.FIRST_TILE, cls.LAST_TILE,
                         cls.COLUMNS, cls.ROWS, KeyCaps.WasdHint(cls.KEY_HINT), cls.WHEEL_NOTCHES)
-        buttons = ButtonKeys("SalvageButtons", marker,
-                             {QoLKey.ThirdAction: cls.LOCK, QoLKey.SecondAction: cls.QUICK_SELECT}, KeyCaps.CORNER,
-                             {QoLKey.ThirdAction: cls.LOCK_CAP, QoLKey.SecondAction: cls.QUICK_SELECT_CAP})
+        buttons = CursorBackKeys("SalvageButtons", marker,
+                                 {QoLKey.ThirdAction: cls.LOCK, QoLKey.SecondAction: cls.QUICK_SELECT}, KeyCaps.CORNER,
+                                 {QoLKey.ThirdAction: cls.LOCK_CAP, QoLKey.SecondAction: cls.QUICK_SELECT_CAP})
         # The pixel first: it is cheaper than the OCR and usually decides
         salvageMarker = AllMarkers(PixelMarker([cls.SALVAGE_LIT], cls.PIXEL_VARIATION), marker)
         salvageKey = ButtonKeys("SalvageButton", salvageMarker,

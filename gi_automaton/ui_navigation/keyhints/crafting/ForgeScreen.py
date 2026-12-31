@@ -2,7 +2,6 @@ from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Re
 from automaton_commons.screen.markers.AllMarkers import AllMarkers
 from automaton_commons.screen.markers.OcrMarker import OcrMarker
 from automaton_commons.screen.markers.PixelMarker import PixelMarker
-from automaton_commons.screen.navigation.ButtonKeys import ButtonKeys
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.hotkeys.QoLKey import QoLKey
 from gi_automaton.dailies.CraftingBench import CraftingBench
@@ -10,10 +9,11 @@ from gi_automaton.dailies.Forge import Forge
 from gi_automaton.screen.Offset import Offset
 from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.ui_navigation.keyhints.crafting.CraftGrids import CraftGrids
+from gi_automaton.ui_navigation.keyhints.CursorBackKeys import CursorBackKeys
 from gi_automaton.ui_navigation.keyhints.KeyCaps import KeyCaps
 
 
-class ForgeScreen(ButtonKeys):
+class ForgeScreen(CursorBackKeys):
 
     # Cream of the bottom-left button above its icon, whatever the label says
     BUTTON_PILL = PixelDef("0xECE5D8", Position.L, AspectRatio.U, "ForgeScreen.BUTTON_PILL", {

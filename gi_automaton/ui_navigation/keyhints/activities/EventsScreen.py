@@ -8,17 +8,17 @@ from automaton_commons.screen.input.GameInput import MouseClick, MouseMove
 from automaton_commons.screen.markers.AllMarkers import AllMarkers
 from automaton_commons.screen.markers.OcrMarker import OcrMarker
 from automaton_commons.screen.markers.PixelMarker import PixelMarker
-from automaton_commons.screen.navigation.ButtonKeys import ButtonKeys
 from automaton_commons.types.PixelColorArea import PixelColorArea
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.diagnostics.Logger import LogLevel
 from automaton_commons.utils.hotkeys.QoLKey import QoLKey
 from gi_automaton.screen.Offset import Offset
+from gi_automaton.ui_navigation.keyhints.CursorBackKeys import CursorBackKeys
 from gi_automaton.ui_navigation.keyhints.KeyCaps import KeyCaps
 from yorha import MouseGetPos
 
 
-class EventsScreen(ButtonKeys):
+class EventsScreen(CursorBackKeys):
 
     TITLE = PixelDef("", Position.L, AspectRatio.U, "EventsScreen.TITLE", {
         Resolution.FHD: [180, 128, 465, 184, Offset.NONE],
@@ -225,7 +225,7 @@ class EventsScreen(ButtonKeys):
         if self.right != "":
             keys[QoLKey.MainAction] = lambda: self._ClickIf(self.right, EventsScreen.RIGHT_BUTTON)
         if self.left != "":
-            keys[QoLKey.SecondAction] = lambda: self._ClickIf(self.left, EventsScreen.LEFT_BUTTON)
+            keys[QoLKey.SecondAction] = self._ClickLeft
         if self.left == "preview":
             keys[QoLKey.Previous] = lambda: self._MoveBubble(-1)
             keys[QoLKey.Next] = lambda: self._MoveBubble(1)
@@ -260,6 +260,10 @@ class EventsScreen(ButtonKeys):
     def _ClickIf(self, variant, button):
         if variant != "":
             self._Click(button)
+
+    def _ClickLeft(self):
+        if self.left != "":
+            self.ClickAndReturn(*EventsScreen.LEFT_BUTTON.GetCoords()[:2])
 
     def _MoveBubble(self, step):
         if self.left != "preview":

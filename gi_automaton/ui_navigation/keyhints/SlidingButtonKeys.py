@@ -1,7 +1,7 @@
 import numpy as np
 
 from automaton_commons.screen.capture.ScreenSnapshot import ScreenSnapshot
-from automaton_commons.screen.input.GameInput import MouseClick
+from gi_automaton.ui_navigation.keyhints.CursorBackKeys import CursorBackKeys
 from gi_automaton.ui_navigation.keyhints.LongestRun import LongestRun
 
 
@@ -52,7 +52,7 @@ class SlidingButtonKeys:
 
     # ScreenKeys checks IsOnScreen right before the press, so the height is fresh.
     def _Click(self) -> None:
-        MouseClick("left", int(self.button.GetCoords()[0]), self._y, 1, 0)
+        CursorBackKeys.ClickAndReturn(int(self.button.GetCoords()[0]), self._y)
 
     def _FindY(self) -> int | None:
         area = self.column.Require()
