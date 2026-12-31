@@ -290,6 +290,19 @@ class Teleportation:
         Teleportation._ClickUntilPanel(MapNavigation.Teleport.Stygian_1)
         return Teleportation._ArriveFromPanel()
 
+    # Through the Handbook: option is its Domains entry, name the domain as the game writes it, otherNames
+    # the other domains of that entry.
+    # True once the character stands at its door, with the prompt up. The game puts it in front of the door, facing it.
+    @staticmethod
+    def ToDomain(option: int, name: str, otherNames=()) -> bool:
+        from gi_automaton.ui_navigation.DomainList import DomainList
+        from gi_automaton.ui_navigation.Handbook import Handbook
+
+        Logger.Log(f"+=+=+ Teleporting to {name} +=+=+", LogLevel.DEBUG)
+        Handbook.OpenOnDomains()
+        DomainList.OpenOnMap(option, name, otherNames)
+        return Teleportation._ArriveFromPanel() and WorldMovement.WalkToPrompt()
+
     # True once the world is back after the teleport
     @staticmethod
     def _ArriveFromPanel(panel=MapNavigation.Teleport.CONFIRM) -> bool:

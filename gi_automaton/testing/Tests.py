@@ -1,11 +1,14 @@
-from automaton_commons.LibCommon import MoveCameraY, SendKey
+from automaton_commons.LibCommon import MoveCameraY, SendKey, TestClick
 from automaton_commons.screen.navigation.ScreenNav import BackToScreen, IsInScreen, OpenByKey
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.Constants import DomainOptions, Nation
 from gi_automaton.movement.artifacts.SumeruDesertPyramid import SumeruDesertPyramid
 from gi_automaton.movement.dailies.KathMovement import KathMovement
 from gi_automaton.movement.Legs import Legs
+from gi_automaton.suites.MacroSuites import MacroSuites
 from gi_automaton.teleport.Teleportation import Teleportation
+from gi_automaton.types.State import State
+from gi_automaton.ui_navigation.DomainList import DomainList
 from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.ui_navigation.Handbook import Handbook
 from gi_automaton.ui_navigation.MapNavigation import MapNavigation
@@ -84,6 +87,28 @@ def TestClickOnHandbookTab():
     Handbook.ClickOnGuideTab()
     Sleep(1000)
     Handbook.ClickOnEmbattleTab()
+
+
+def TestReadResin():
+    MacroSuites.ReadResin()
+    gameState = State.GetInstance()
+    Logger.Log(f"Resin test: original={gameState.GetOcrResin()} condensed={gameState.GetCondensedResin()}", LogLevel.INFO)
+
+
+# Opens the map at a domain of every kind and only hovers over Teleport
+def TestOpenDomainOnMap():
+    for option, name in (
+        (DomainOptions.ARTIFACTS, "Midsummer Courtyard"),
+        (DomainOptions.WEAPON_MATERIALS, "Hidden Palace of Lianshan Formula"),
+        (DomainOptions.TALENT_MATERIALS, "Forsaken Rift"),
+        (DomainOptions.TROUNCE_DOMAIN, "The Realm of Beginnings"),
+    ):
+        Handbook.OpenOnDomains()
+        DomainList.OpenOnMap(option, name)
+        TestClick(MapNavigation.Teleport.CONFIRM)
+        Sleep(1000)
+        # The first Esc closes the panel, the second one the map, which takes 1.5 s
+        BackToScreen(Handbook.CLOSE_BUTTON, 5, 2000, 300, variation=Handbook.VARIATION)
 
 
 def TestClickOnDomainOptions():

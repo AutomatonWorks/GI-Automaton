@@ -47,3 +47,34 @@ class Offset:
         Resolution.FHD: 96,
         Resolution.QHD: 128
     })
+
+    # Handbook, Domains: from the middle of a row to where its name and region end
+    DOMAIN_ROW_HALF = OffsetDef({
+        Resolution.FHD: 54,
+        Resolution.QHD: 72
+    })
+    # From the left edge of the names to a column that every name crosses
+    DOMAIN_NAME_STRIP = OffsetDef({
+        Resolution.FHD: 34,
+        Resolution.QHD: 45
+    })
+
+    # The Condensed Resin is one digit in a readout of its own: both ends of its area, measured back from the first
+    # digit of the Original Resin
+    CONDENSED_LEFT = OffsetDef({
+        Resolution.FHD: 113,
+        Resolution.QHD: 151
+    })
+    CONDENSED_RIGHT = OffsetDef({
+        Resolution.FHD: 88,
+        Resolution.QHD: 118
+    })
+    # What is read around the resin's own digits, clear of its icon and its +
+    RESIN_PAD_LEFT = OffsetDef({
+        Resolution.FHD: 8,
+        Resolution.QHD: 10
+    })
+    RESIN_PAD_RIGHT = OffsetDef({
+        Resolution.FHD: 4,
+        Resolution.QHD: 6
+    })

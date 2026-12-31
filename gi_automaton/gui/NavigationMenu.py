@@ -44,6 +44,11 @@ def _TrainForge():
         _SayUnreached("train_forge")
 
 
+def _GoToStage():
+    from gi_automaton.suites.MacroSuites import MacroSuites
+    MacroSuites.GoToStage()
+
+
 def _SayUnreached(place: str):
     StatusOverlay.Step(Locale.Get("navigation.couldnt_reach").format(place=Locale.Get("navigation.label." + place)))
     Sleep(UNREACHED_MS)
@@ -115,6 +120,7 @@ class NavigationMenu:
         trainKath = Locale.Get("navigation.label.train_kath")
         trainForge = Locale.Get("navigation.label.train_forge")
         endScreen = Locale.Get("navigation.label.end_screen")
+        stage = Locale.Get("navigation.label.stage")
         here = Locale.Get("navigation.label." + currentLobby) if currentLobby else None
         note = Locale.Get("navigation.currently_in").format(place=here) if here else Locale.Get("navigation.in_a_menu")
         sections = [
@@ -141,6 +147,7 @@ class NavigationMenu:
                 (trainKath, _Run(trainKath, _TrainKath)),
                 (trainForge, _Run(trainForge, _TrainForge)),
                 (endScreen, _AskEndScreen),
+                (stage, _Run(stage, _GoToStage)),
             ]})
         return sections
 

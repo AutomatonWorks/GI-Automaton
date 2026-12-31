@@ -54,10 +54,10 @@ def test_TheDevButtonsAreOnlyThereInDevMode(monkeypatch):
     def Labels():
         return [item["label"] for section in SectionsJson(NavigationMenu.Sections()) for item in section["items"]]
 
-    dev = ["TrainKath", "TrainForge", "End screen"]
+    dev = ["TrainKath", "TrainForge", "End screen", "Stage select"]
     assert ("Train" in Labels()) and not (set(dev) & set(Labels()))
     monkeypatch.setattr(DevMode, "IsEnabled", lambda: True)
-    assert Labels()[-3:] == dev
+    assert Labels()[-4:] == dev
 
 
 @pytest.mark.parametrize(("reached", "expected"), [(True, ["go"]), (False, ["go", "said"])])

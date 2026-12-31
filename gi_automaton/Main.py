@@ -19,6 +19,7 @@ from automaton_commons import LibCommon
 from automaton_commons.gui import ConfigPayloadCore
 from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.gui.menus import AccountSelectorCore, MacroMenuCore, StageSelectCore
+from automaton_commons.gui.menus.StageSelectCore import PrepareStageSelect
 from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n import Locale as LocaleModule
 from automaton_commons.i18n.Locale import Locale
@@ -306,6 +307,7 @@ def Startup() -> None:
         # IMPORTANT: Decide must be called AFTER hotkey definitions to allow reloading !!!
         #            With more complex LaunchOptions the more needed it is to be allow reloading
         AppBootstrap.FinishStartup()
+        PrepareStageSelect()
         LaunchFlow.Decide()
     except SystemExit:
         pass

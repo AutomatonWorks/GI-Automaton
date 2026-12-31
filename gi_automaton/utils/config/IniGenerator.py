@@ -303,6 +303,8 @@ ACCOUNTS = IniFile(
             Key("FarmMiliastraExp", 1, "Farm the weekly Miliastra EXP. 0 = never"),
             Key("MyriadMisses", 0, "Notes the Myriad Melodies bot misses on purpose in each song. 0 = full clear"),
             Key("MyriadMissesExtra", 0, "Up to this many more misses per song, picked at random. 0 = always MyriadMisses"),
+            # the team each stage of the picker remembers, <typeId>-<stageId>:<teamId>
+            Key("StageTeams", ""),
         ], repeated=True),
         Section("Accounts", [Key("nextId", 0)]),
     ],
@@ -314,6 +316,8 @@ SAV = IniFile(
     header="## Saved state for {app}",
     sections=[
         Section("State", [
+            Key("StageTypeID", 1),
+            Key("StageID", 1),
             # the last UID seen in game, and when
             Key("lastUid", ""),
             Key("lastUidAt", ""),

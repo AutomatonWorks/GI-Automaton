@@ -1,6 +1,7 @@
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.LibCommon import MoveCamera, SendKey
-from automaton_commons.screen.navigation.ScreenNav import WaitGone
+from automaton_commons.screen.input.GameInput import Send
+from automaton_commons.screen.navigation.ScreenNav import IsInScreen, WaitGone
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.ui_navigation.MinimapArrow import AngleBetween, MinimapArrow
 from gi_automaton.utils.hotkeys.Key import Key
@@ -29,6 +30,7 @@ class WorldMovement:
     STEP_MS = 100
     PROMPT_IN_MS = 300
     PROMPT_VARIATION = 40
+    WALK_PROMPT_VARIATION = 10
     STAND_STILL_MS = 400
     INTERACT_AGAIN_MS = 1500
     INTERACT_TIMEOUT_MS = 4500
@@ -101,6 +103,20 @@ class WorldMovement:
                 SendKey(direction, cls.STEP_MS)
         Logger.Log(f"No prompt after {steps} steps", LogLevel.DEBUG)
         return False
+
+    # Holds forward until any interact prompt shows
+    @classmethod
+    def WalkToPrompt(cls, timeout: int = 5000) -> bool:
+        from gi_automaton.ui_navigation.Game import Game
+
+        Send("{" + Key.MoveForward + " down}")
+        try:
+            atPrompt = bool(IsInScreen(Game.UI.INTERACT_PROMPT, timeout, cls.WALK_PROMPT_VARIATION))
+        finally:
+            Send("{" + Key.MoveForward + " up}")
+        Logger.Log("At the prompt" if atPrompt else f"No prompt after walking {timeout} ms",
+                   LogLevel.DEBUG if atPrompt else LogLevel.ERROR)
+        return atPrompt
 
     # True once the HUD is gone, which takes a moment. The game drops some keys.
     @classmethod

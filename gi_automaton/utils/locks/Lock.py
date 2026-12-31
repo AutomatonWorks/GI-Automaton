@@ -1,4 +1,5 @@
 from automaton_commons.utils.locks.LockCore import LockCore, LockDef
+from gi_automaton.types.StageTables import TROUNCE_DOMAINS
 
 
 # ==============================================
@@ -12,6 +13,9 @@ class Lock(LockCore):
     KATH_DAILIES = "KathDailies"
     KATH_EXPEDITIONS = "KathExpeditions"
     FORGE_QUEUE = "ForgeQueue"
+    # One claim a week for each boss; the ids are Boss(key)
+    BOSS_PREFIX = "Trounce"
+    BOSSES = tuple("Trounce" + key for key, _name, _domain in TROUNCE_DOMAINS)
 
     DEFINITIONS = [
         LockDef(CRAFT_RESIN, LockDef.COOLDOWN, {"hours": 0, "quota": 2, "quotaPeriod": LockDef.DAILY}),
@@ -21,4 +25,13 @@ class Lock(LockCore):
         LockDef(MILIASTRA_DAILY, LockDef.DAILY, {"quota": 5, "quotaPeriod": LockDef.WEEKLY, "group": "Miliastra"}),
         LockDef(MILIASTRA_WEEKLY_EXP, LockDef.WEEKLY, {"group": "Miliastra"}),
         LockDef(MILIASTRA_EXTRA, LockDef.WEEKLY, {"parent": MILIASTRA_DAILY, "group": "Miliastra"}),
+        *(LockDef(boss, LockDef.WEEKLY, {"group": "Trounce"}) for boss in BOSSES),
     ]
+
+    @classmethod
+    def Boss(cls, key: str) -> str:
+        return cls.BOSS_PREFIX + key
+
+    @classmethod
+    def ClaimedBosses(cls) -> list[str]:
+        return [boss for boss in cls.BOSSES if cls.IsLocked(boss)]

@@ -4,7 +4,7 @@ from automaton_commons.gui.GuiBridge import GuiBridge
 from automaton_commons.gui.overlay.StatusOverlay import StatusOverlay
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.screen.navigation.ScreenKeys import ScreenKeys
-from automaton_commons.screen.navigation.ScreenNav import IsInScreen
+from automaton_commons.screen.navigation.ScreenNav import BackToScreen, IsInScreen
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.utils.locks.Lock import Lock
 from gi_automaton.utils.reporting.Report import GlobalReport, Report
@@ -91,6 +91,51 @@ class MacroSuites:
             MiliastraRewards.ClaimBattlePass()
         else:
             Logger.Log("No action possible in current context", LogLevel.DEBUG)
+
+    # First step of a mode that spends resin. Leaves the Handbook open on its Domains tab.
+    @staticmethod
+    def ReadResin() -> None:
+        from gi_automaton.types.State import State
+        from gi_automaton.ui_navigation.Handbook import Handbook
+
+        gameState = State.GetInstance()
+        StatusOverlay.Step(Locale.Get("step.reading_resin"))
+        Handbook.OpenOnDomains()
+        resin, condensed = Handbook.ReadResinBar()
+        gameState.SetOcrResin(resin)
+        gameState.SetCondensedResin(condensed)
+        gameState.SetResin(0 if (resin is None) else resin)
+
+    # Reads the resin, opens the stage picker on it and runs the pick. The Handbook stays open behind the picker.
+    @classmethod
+    def GoToStage(cls) -> None:
+        from automaton_commons.gui.menus.StageSelectCore import RunStageSelect
+        from gi_automaton.ui_navigation.Game import Game
+
+        cls.ReadResin()
+        StatusOverlay.Step(Locale.Get("step.picking_stage"))
+        if not RunStageSelect():
+            BackToScreen(Game.UI.IN_GAME, 10, 500, 300)
+            return
+        cls.RunPickedStage()
+
+    # What the picker's Start does. State holds the pick: GetStageTypeID, GetStageID, GetRuns (the resin of each run),
+    # GetCondensedRuns and GetTeamPreset (0 is the team selected in the game).
+    @staticmethod
+    def RunPickedStage() -> None:
+        from gi_automaton.teleport.Teleportation import Teleportation
+        from gi_automaton.types.StageDatabase import StageDatabase
+        from gi_automaton.types.StageTypeDatabase import StageTypeDatabase
+        from gi_automaton.types.State import State
+
+        pick = (State.GetInstance().GetStageTypeID(), State.GetInstance().GetStageID())
+        stageDB = StageDatabase.GetInstance()
+        domain = stageDB.GetDomain(*pick)
+        StatusOverlay.Step(Locale.Get("step.teleporting_to_stage"))
+        option = StageTypeDatabase.GetInstance().GetDomainOption(pick[0])
+        if not Teleportation.ToDomain(option, domain, stageDB.GetOtherDomains(*pick)):
+            raise RuntimeError(Locale.Get("navigation.couldnt_reach").format(place=domain))
+        # The character stands at the domain's door with its prompt up: the runs start here
 
     @classmethod
     def MiliastraCombo(cls, msgBoxInfo: bool = True):

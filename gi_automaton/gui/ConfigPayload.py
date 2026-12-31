@@ -1,6 +1,7 @@
-from automaton_commons.gui.ConfigPayloadCore import ConfigBlockCore
+from automaton_commons.gui.ConfigPayloadCore import ConfigBlockCore, StageTablesJson
 from gi_automaton.gui import GameConf
 from gi_automaton.types.DailyNation import DailyNation
+from gi_automaton.types.StageTeams import StageTeams
 
 # ConfigPayload: the shared config block for show_launch/show_macro.
 
@@ -8,6 +9,8 @@ def ConfigBlock() -> dict:
     extras = {
         "dailies_areas": _ConfigDailiesJson(),
         "dailies_default": 0,
+        **StageTablesJson(),
+        "stage_teams": StageTeams.PayloadJson(),
     }
     # no events editor in Genshin
     return ConfigBlockCore("Genshin-Automaton", extras, False)

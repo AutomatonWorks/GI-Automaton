@@ -1,12 +1,21 @@
 from automaton_commons.LibCommon import ClickUntil, MouseWheel
 from automaton_commons.screen.capture.LibScreen import AspectRatio, Position, Resolution
 from automaton_commons.screen.input.GameInput import MouseMove
-from automaton_commons.screen.navigation.ScreenNav import UI_TIMEOUT_MS, IsInScreen, ScreenNavError
+from automaton_commons.screen.navigation.ScreenNav import (
+    UI_TIMEOUT_MS,
+    BackToScreen,
+    IsInScreen,
+    OpenByKey,
+    ScreenNavError,
+)
 from automaton_commons.screen.navigation.ScrollShift import ScrollShift
 from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.Constants import DomainOptions
 from gi_automaton.screen.Offset import Offset
+from gi_automaton.ui_navigation.Game import Game
+from gi_automaton.utils.hotkeys.Key import Key
+from gi_automaton.utils.resin.ResinCheck import ResinCheck
 from yorha.vision.PixelGroup import AllOf
 
 
@@ -43,6 +52,16 @@ class Handbook:
     })
 
     class Domains:
+        # The + beside the Original Resin, which keeps its place whatever the amounts: its circle and its dark sign
+        RESIN_BUTTON = PixelDef("0xECE5D8", Position.C, AspectRatio.U, "Handbook.Domains.RESIN_BUTTON", {
+            Resolution.FHD: [1820, 210, Offset.NONE],
+            Resolution.QHD: [2440, 280, Offset.NONE],
+        })
+        RESIN_PLUS = PixelDef("0x3B4354", Position.C, AspectRatio.U, "Handbook.Domains.RESIN_PLUS", {
+            Resolution.FHD: [1820, 221, Offset.NONE],
+            Resolution.QHD: [2440, 294, Offset.NONE],
+        })
+        RESIN_SHOWN = AllOf(RESIN_BUTTON, RESIN_PLUS)
         # From the icon column to the right edge of the entries
         LIST = PixelDef("", Position.C, AspectRatio.U, "Handbook.Domains.LIST", {
             Resolution.FHD: [727, 173, 1027, 900, Offset.NONE],
@@ -104,6 +123,15 @@ class Handbook:
     SCROLL_NOTCHES = 10
     SCROLL_TRIES = 3
     VARIATION = 10
+    RESIN_SHOW_MS = 1000
+
+    # From anywhere in the world or its menus
+    @classmethod
+    def OpenOnDomains(cls) -> None:
+        if not IsInScreen(cls.CLOSE_BUTTON, 50, cls.VARIATION):
+            BackToScreen(Game.UI.IN_GAME, 10, 500, 300)
+        OpenByKey(Key.Handbook, cls.CLOSE_BUTTON, Game.UI.IN_GAME, 5000, 50, 20000, 0, cls.VARIATION)
+        cls.ClickOnDomainsTab()
 
     # =====================================================
     # Functions to navigate through the handbook side tabs
@@ -176,3 +204,29 @@ class Handbook:
         else:
             cls._ScrollDomainsTo(cls.Domains.LIST_BOTTOM, "WheelDown")
         cls._ClickOnTab(cls.Domains.OPTIONS[option])
+
+    # =====================================================
+    # Resin at the top right of the Domains tab
+    # =====================================================
+
+    # On the opened Domains tab: (Original Resin, Condensed Resin), each None when unread. The tab opens on the entry
+    # used last, and not every one has to show both: Artifacts does.
+    @classmethod
+    def ReadResinBar(cls) -> tuple:
+        resin, condensed = cls._ReadShownResin(cls.RESIN_SHOW_MS)
+        if (resin is not None) and (condensed is not None):
+            return resin, condensed
+        try:
+            cls.ClickOnDomainOption(DomainOptions.ARTIFACTS)
+        except ScreenNavError as error:
+            Logger.Log(f"The resin stays unread: {error}", LogLevel.ERROR)
+            return resin, condensed
+        shownResin, condensed = cls._ReadShownResin(UI_TIMEOUT_MS)
+        return (resin if (shownResin is None) else shownResin), condensed
+
+    @classmethod
+    def _ReadShownResin(cls, waitMs: int) -> tuple:
+        if not IsInScreen(cls.Domains.RESIN_SHOWN, waitMs, cls.VARIATION):
+            Logger.Log("No resin on this screen", LogLevel.DEBUG)
+            return None, None
+        return ResinCheck.ReadResinBar()
