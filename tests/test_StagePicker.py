@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from PySide6.QtGui import QPixmap
 
 import gi_automaton
 import gi_automaton.gui.StageSelectLogic as StageSelectLogicModule
@@ -10,6 +11,7 @@ import gi_automaton.utils.calendar.DomainDays as DomainDaysModule
 from automaton_commons.i18n.Locale import Locale
 from automaton_commons.types import StageDatabaseCore
 from automaton_commons.utils.login.AccountSettings import AccountSettings
+from automaton_gui.screens.stages.StageAmountPanel import SpritePieces
 from gi_automaton.gui.StageSelectLogic import StageSelectHooks
 from gi_automaton.i18n.Lang_en import Lang_en
 from gi_automaton.types.StageDatabase import StageDatabase
@@ -53,6 +55,17 @@ def test_EveryStageHasItsArt(stageDB):
     missing = [stage.image for typeID in COUNTS for stage in stageDB.GetByTypeID(typeID).values()
                if not (IMAGES / f"{stage.image}.png").is_file()]
     assert missing == []
+
+
+def test_TheArtSplitsIntoItsIconsOnly(qapp, stageDB):
+    wrong = {}
+    for typeID in COUNTS:
+        icons = 2 if typeID == StageType.ARTIFACTS else 1
+        for stage in stageDB.GetByTypeID(typeID).values():
+            pieces = SpritePieces(QPixmap(str(IMAGES / f"{stage.image}.png")))
+            if len(pieces) != icons:
+                wrong[stage.image] = len(pieces)
+    assert wrong == {}
 
 
 def test_ArtifactsAreListedNewestFirst(stageDB):
