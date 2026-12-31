@@ -4,10 +4,15 @@ from automaton_commons.i18n import Locale as LocaleModule
 from automaton_commons.utils.storage import FileHelper as FileHelperModule
 from automaton_commons.utils.storage.FileHelper import FileHelper
 from gi_automaton import Constants
+from gi_automaton.Constants import Nation
+from gi_automaton.dailies.CraftingBench import CraftingBench
+from gi_automaton.dailies.Katherine import Katherine
 from gi_automaton.gui import NavigationMenu as module
 from gi_automaton.gui.MacroMenu import SectionsJson
 from gi_automaton.gui.NavigationMenu import DevMode, NavigationMenu
 from gi_automaton.i18n.Lang_en import Lang_en
+from gi_automaton.movement.dailies.CraftingBenchMovement import CraftingBenchMovement
+from gi_automaton.movement.dailies.KathMovement import KathMovement
 from gi_automaton.teleport.Teleportation import LOBBY_MILIASTRA, LOBBY_TEAPOT
 from gi_automaton.ui_navigation.Game import Game
 
@@ -45,13 +50,29 @@ def test_OnlyTheLobbiesCarryANote():
     assert all(item["enabled"] for section in sections[1:] for item in section["items"])
 
 
-def test_TheEndScreenButtonIsOnlyThereInDevMode(monkeypatch):
+def test_TheDevButtonsAreOnlyThereInDevMode(monkeypatch):
     def Labels():
         return [item["label"] for section in SectionsJson(NavigationMenu.Sections()) for item in section["items"]]
 
-    assert ("Train" in Labels()) and ("End screen" not in Labels())
+    dev = ["TrainKath", "TrainForge", "End screen"]
+    assert ("Train" in Labels()) and not (set(dev) & set(Labels()))
     monkeypatch.setattr(DevMode, "IsEnabled", lambda: True)
-    assert Labels()[-1] == "End screen"
+    assert Labels()[-3:] == dev
+
+
+@pytest.mark.parametrize(("reached", "expected"), [(True, ["go"]), (False, ["go", "said"])])
+@pytest.mark.parametrize(("button", "walk", "opening"), [
+    (module._TrainKath, (KathMovement, "ToNationKath"), (Katherine, "OpenKath")),
+    (module._TrainForge, (CraftingBenchMovement, "ToNationCraftingBench"), (CraftingBench, "OpenCraftingBench")),
+])
+def test_TheTrainButtonsOnlyWalkThere(monkeypatch, button, walk, opening, reached, expected):
+    done = []
+    monkeypatch.setattr(*walk, staticmethod(lambda nation: done.append("go") or (reached and (nation == Nation.TRAIN))))
+    monkeypatch.setattr(*opening, staticmethod(lambda: done.append("open") or True))
+    monkeypatch.setattr(module.StatusOverlay, "Step", lambda _text: done.append("said"))
+    monkeypatch.setattr(module, "Sleep", lambda _ms: None)
+    button()
+    assert done == expected
 
 
 @pytest.mark.parametrize(("reply", "ended"), [

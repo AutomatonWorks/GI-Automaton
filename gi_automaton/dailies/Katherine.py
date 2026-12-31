@@ -7,20 +7,24 @@ from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.diagnostics import Logger as LoggerModule
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.movement.dailies.KathMovement import KathMovement
+from gi_automaton.movement.WorldMovement import WorldMovement
 from gi_automaton.screen.Offset import Offset
 from gi_automaton.ui_navigation.Bag import Bag
 from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.ui_navigation.Navigation import Back, Confirm
 from gi_automaton.utils.hotkeys.Key import Key
 from gi_automaton.utils.locks.Lock import Lock
-from yorha import Sleep
+from yorha import Sleep, TickCount
 
 
 class Katherine:
+    OPTIONS_TIMEOUT_MS = 15000
+
     class Menu:
-        OPTIONS = PixelDef("0xABADB1", Position.C, AspectRatio.U, "Katherine.OPTIONS", {
-            Resolution.FHD: [1700, 400, 1850, 650, Offset.KATH],
-            Resolution.QHD: [2360, 430, 2500, 845, Offset.KATH],
+        # Cream arrow between the F key box and the selected option, its column as wide as its swing
+        OPTIONS = PixelDef("0xECE5D8", Position.C, AspectRatio.U, "Katherine.OPTIONS", {
+            Resolution.FHD: [1686, 315, 1695, 645, Offset.KATH],
+            Resolution.QHD: [2262, 420, 2273, 860, Offset.KATH],
         })
         DAILIES = PixelDef("0xFFCC32", Position.C, AspectRatio.U, "Katherine.DAILIES", {
             Resolution.FHD: [1750, 300, 1850, 450, Offset.KATH],
@@ -55,11 +59,15 @@ class Katherine:
     def OpenKath(cls):
         Logger.Log("+=+=+ OpenKath +=+=+", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("katherine.step_opening"))
-        SendKey(Key.Interact)
-        if not IsInScreen(Game.UI.IN_GAME, 500):
-            while not cls.Menu.OPTIONS.Wait(100, 0, False):
-                SendKey(Key.Jump)
-            Sleep(200)
+        if not WorldMovement.Interact():
+            return False
+        start = TickCount()
+        while not cls.Menu.OPTIONS.Wait(100, 0, False):
+            if (TickCount() - start) >= cls.OPTIONS_TIMEOUT_MS:
+                Logger.Log("Katheryne's options did not show", LogLevel.ERROR)
+                return False
+            SendKey(Key.Jump)
+        Sleep(200)
         return True
 
     @classmethod
@@ -98,6 +106,11 @@ class Katherine:
         SendKey("esc")
         for _ in range(5):
             Sleep(100)
+            SendKey(Key.Jump)
+        # The farewell can still be typing during those
+        for _ in range(10):
+            if IsInScreen(Game.UI.IN_GAME, 500):
+                break
             SendKey(Key.Jump)
 
     @staticmethod

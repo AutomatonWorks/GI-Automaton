@@ -66,6 +66,8 @@ class Nation:
     # ----
     TEAPOT = 15
     MW_LOBBY = 16
+    # The train in Snezhnaya
+    TRAIN = 17
 
 
 # Left list of the Handbook's Domains tab, top to bottom

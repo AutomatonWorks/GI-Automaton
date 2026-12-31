@@ -10,6 +10,10 @@ from gi_automaton.Constants import Nation
 from gi_automaton.gui import GameConf
 from gi_automaton.gui.ConfigPayload import ConfigBlock
 from gi_automaton.gui.MacroMenu import SectionsJson
+from yorha import Sleep
+
+# How long "Couldn't reach ..." stays in the status overlay
+UNREACHED_MS = 2000
 
 
 def _Teleportation():
@@ -25,6 +29,24 @@ def _ToKath():
 def _OpenCraftingBench():
     from gi_automaton.dailies.CraftingBench import CraftingBench
     return CraftingBench.OpenCraftingBenchFromAnywhere()
+
+
+# Both only walk there from the train's arrival: opening is up to the other macros.
+def _TrainKath():
+    from gi_automaton.movement.dailies.KathMovement import KathMovement
+    if not KathMovement.ToNationKath(Nation.TRAIN):
+        _SayUnreached("train_kath")
+
+
+def _TrainForge():
+    from gi_automaton.movement.dailies.CraftingBenchMovement import CraftingBenchMovement
+    if not CraftingBenchMovement.ToNationCraftingBench(Nation.TRAIN):
+        _SayUnreached("train_forge")
+
+
+def _SayUnreached(place: str):
+    StatusOverlay.Step(Locale.Get("navigation.couldnt_reach").format(place=Locale.Get("navigation.label." + place)))
+    Sleep(UNREACHED_MS)
 
 
 # Asks where to end, starting from the active account's choices, and saves nothing.
@@ -81,6 +103,8 @@ class NavigationMenu:
         theater = Locale.Get("navigation.label.theater")
         stygian = Locale.Get("navigation.label.stygian")
         train = Locale.Get("navigation.label.train")
+        trainKath = Locale.Get("navigation.label.train_kath")
+        trainForge = Locale.Get("navigation.label.train_forge")
         endScreen = Locale.Get("navigation.label.end_screen")
         here = Locale.Get("navigation.label." + currentLobby) if currentLobby else None
         note = Locale.Get("navigation.currently_in").format(place=here) if here else Locale.Get("navigation.in_a_menu")
@@ -105,6 +129,8 @@ class NavigationMenu:
         ]
         if DevMode.IsEnabled():
             sections.append({"title": Locale.Get("navigation.section.dev"), "cols": 3, "items": [
+                (trainKath, _Run(trainKath, _TrainKath)),
+                (trainForge, _Run(trainForge, _TrainForge)),
                 (endScreen, _AskEndScreen),
             ]})
         return sections

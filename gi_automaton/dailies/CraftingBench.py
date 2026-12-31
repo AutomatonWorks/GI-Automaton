@@ -7,6 +7,7 @@ from automaton_commons.types.PixelDef import PixelDef
 from automaton_commons.utils.diagnostics import Logger as LoggerModule
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.movement.dailies.CraftingBenchMovement import CraftingBenchMovement
+from gi_automaton.movement.WorldMovement import WorldMovement
 from gi_automaton.screen.Offset import Offset
 from gi_automaton.types.DailyNation import DailyNation
 from gi_automaton.ui_navigation.Bag import Bag
@@ -15,7 +16,7 @@ from gi_automaton.ui_navigation.ObtainedPopup import ObtainedPopup
 from gi_automaton.utils.hotkeys.Key import Key
 from gi_automaton.utils.locks.Lock import Lock
 from gi_automaton.utils.reporting.Report import GlobalReport, Report
-from yorha import Sleep
+from yorha import Sleep, TickCount
 
 
 class CraftingBench:
@@ -44,6 +45,7 @@ class CraftingBench:
     RESIN_PER_CRAFT = 60
     CONDENSED_CAP = 5
     CRAFTS_NEEDED = 2
+    OPEN_TIMEOUT_MS = 15000
 
     @classmethod
     def OpenCraftingBenchFromAnywhere(cls):
@@ -81,8 +83,13 @@ class CraftingBench:
     def OpenCraftingBench(cls):
         Logger.Log("+=+=+ OpenCraftingBench +=+=+", LogLevel.DEBUG)
         StatusOverlay.Step(Locale.Get("craftingbench.step_opening"))
-        SendKey(Key.Interact)
+        if not WorldMovement.Interact():
+            return False
+        start = TickCount()
         while not cls.TITLE.Wait(100, 0, LoggerModule.LOG_WAIT):
+            if (TickCount() - start) >= cls.OPEN_TIMEOUT_MS:
+                Logger.Log("The crafting bench did not open", LogLevel.ERROR)
+                return False
             SendKey(Key.Jump)
         Sleep(200)
         return True

@@ -16,6 +16,7 @@ from automaton_commons.screen.navigation.ScreenNav import (
 from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.Constants import App, Nation
 from gi_automaton.miliastra.Miliastra import Miliastra
+from gi_automaton.movement.WorldMovement import WorldMovement
 from gi_automaton.ui_navigation.Bag import Bag
 from gi_automaton.ui_navigation.Game import Game
 from gi_automaton.ui_navigation.MapNavigation import MapNavigation
@@ -47,6 +48,8 @@ PANEL_RETRY_MS = 2000
 WAYPOINT_TRIES = 4
 # How long a freshly opened map gets to list the train before the trip goes through Snezhnaya
 TRAIN_CHECK_MS = 1500
+# Along the train's carpet, away from the double door
+TRAIN_DIRECTION = 322.75
 
 
 class Teleportation:
@@ -296,9 +299,18 @@ class Teleportation:
         WaitGone(MapNavigation.MAP_ICON, UI_TIMEOUT_MS)
         return WaitSettled(Game.UI.IN_GAME, LOAD_TIMEOUT_MS)
 
-    # The map always lists the train while in Snezhnaya, elsewhere only sometimes.
+    # The character arrives facing the way it did before, so it is turned the same way each time.
+    # Only menus are dead right after the load, so the turn needs no wait.
     @staticmethod
     def ToTrain() -> bool:
+        if not Teleportation._TeleportToTrain():
+            return False
+        WorldMovement.Face(TRAIN_DIRECTION)
+        return True
+
+    # The map always lists the train while in Snezhnaya, elsewhere only sometimes.
+    @staticmethod
+    def _TeleportToTrain() -> bool:
         Logger.Log("+=+=+ Teleporting to the train +=+=+", LogLevel.DEBUG)
         trainPanel = MapNavigation.Teleport.TRAIN_PANEL
         if Teleportation._OpenTrainPanel(TRAIN_CHECK_MS):

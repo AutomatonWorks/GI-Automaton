@@ -57,7 +57,16 @@ def test_SnezhnayaComesFirstOnlyWhenTheMapDoesNotListTheTrain(monkeypatch, liste
     monkeypatch.setattr(Teleportation, "_ClickUntilPanel", staticmethod(lambda spot, panel: (spot == [156, 140]) and (panel is trainPanel)))
     monkeypatch.setattr(Teleportation, "ToNation", staticmethod(lambda _nation: done.append("nation") or nation))
     monkeypatch.setattr(Teleportation, "_ArriveFromPanel", staticmethod(lambda panel: done.append("arrive") or (panel is trainPanel)))
-    assert (Teleportation.ToTrain(), done) == expected
+    assert (Teleportation._TeleportToTrain(), done) == expected
+
+
+@pytest.mark.parametrize(("reached", "expected"), [(True, [322.75]), (False, [])])
+def test_TheCharacterIsTurnedOnlyInTheTrain(monkeypatch, reached, expected):
+    done = []
+    monkeypatch.setattr(Teleportation, "_TeleportToTrain", staticmethod(lambda: reached))
+    monkeypatch.setattr(TeleportationModule, "Sleep", done.append)
+    monkeypatch.setattr(TeleportationModule.WorldMovement, "Face", done.append)
+    assert (Teleportation.ToTrain(), done) == (reached, expected)
 
 
 def test_TheMapKeyIsPressedAgainOnlyWhileTheWorldIsUp(monkeypatch):

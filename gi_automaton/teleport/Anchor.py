@@ -11,6 +11,7 @@ class Anchor:
         Nation.NATLAN: "Natlan",
         Nation.NOD_KRAI: "NodKrai",
         Nation.SNEZHNAYA: "Snezhnaya",
+        Nation.TRAIN: "Train",
     }
 
     @staticmethod
@@ -28,6 +29,8 @@ class Anchor:
     def Teleport(anchorRef):
         from gi_automaton.teleport.Teleportation import Teleportation
 
+        if anchorRef == Nation.TRAIN:
+            return Teleportation.ToTrain()
         if isinstance(anchorRef, int):
             return Teleportation.ToNation(anchorRef)
         return anchorRef.Teleport()

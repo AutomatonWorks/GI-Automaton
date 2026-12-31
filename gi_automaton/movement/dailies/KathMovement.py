@@ -6,6 +6,7 @@ from gi_automaton.movement.Legs import Legs
 from gi_automaton.movement.WorldMovement import WorldMovement
 from gi_automaton.teleport.Anchor import Anchor
 from gi_automaton.types.DailyNation import DailyNation
+from gi_automaton.ui_navigation.PromptIcon import PromptIcon
 from gi_automaton.utils.hotkeys.Key import Key
 from yorha import Sleep
 
@@ -84,6 +85,20 @@ class KathMovement:
         SendKey(Key.MoveForward, 750)
         SendKey(Key.MoveRight, 650)
         return Bag.DIALOGUE_BOX.Wait(500) or WorldMovement.WalkUntilDialogue("d")
+
+    # The Prime Ice Communicator on the left table. The carriage door beside it has a prompt too.
+    @staticmethod
+    def WalkToKathFromTrainWaypoint():
+        # Shorter ends beside the chair, whose "Sit" takes over the prompt; longer at the carriage door
+        SendKey(Key.MoveForward, 800)
+        # The prompt can show from the middle of the carpet already: go up to the table anyway
+        SendKey(Key.MoveLeft, 100)
+        return WorldMovement.StepUntilPrompt(Key.MoveLeft, PromptIcon.COMMUNICATOR, 6)
+
+    # The character faces the bench, the communicator is behind it
+    @staticmethod
+    def WalkToKathFromTrainCraftingBench():
+        return WorldMovement.StepUntilPrompt(Key.MoveBackward, PromptIcon.COMMUNICATOR, 8)
 
     @staticmethod
     def WalkToKath(selectedNation):

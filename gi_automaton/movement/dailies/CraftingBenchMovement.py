@@ -4,6 +4,7 @@ from automaton_commons.utils.diagnostics.Logger import Logger, LogLevel
 from gi_automaton.movement.Legs import Legs
 from gi_automaton.movement.WorldMovement import WorldMovement
 from gi_automaton.teleport.Anchor import Anchor
+from gi_automaton.ui_navigation.PromptIcon import PromptIcon
 from gi_automaton.utils.hotkeys.Key import Key
 from yorha import Sleep
 
@@ -34,6 +35,14 @@ class CraftingBenchMovement:
         Sleep(50)
         SendKey(Key.MoveLeft, 1890)
         return Bag.DIALOGUE_BOX.Wait(500) or WorldMovement.WalkUntilDialogue("a")
+
+    # Far enough to run into the bench: a shorter walk passes it and ends at the wall
+    @staticmethod
+    def WalkToCraftFromTrainWaypoint():
+        SendKey(Key.MoveForward, 900)
+        # On the carpet the prompt switches between the bench and Katheryne
+        SendKey(Key.MoveRight, 200)
+        return WorldMovement.StepUntilPrompt(Key.MoveRight, PromptIcon.CRAFT, 6)
 
     @staticmethod
     def WalkToCraftingBench(selectedNation):
