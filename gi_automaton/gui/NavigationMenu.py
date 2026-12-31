@@ -62,7 +62,7 @@ def _AskEndScreen():
         return
     values = reply["values"]
     ActivateGame()
-    StatusOverlay.RunMacro(label, lambda: _EndScreen(values["end_location"], values["end_screen"]))
+    _Run(label, lambda: _EndScreen(values["end_location"], values["end_screen"]))()
 
 
 # Ends like a run; the report window opens only when a place was not reached.
@@ -74,8 +74,17 @@ def _EndScreen(location: int, endScreen: int):
         Game.REPORT.EndReport()
 
 
+def _LeaveStygian():
+    from gi_automaton.ui_navigation.Stygian import Stygian
+    Stygian.LeaveForTrip()
+
+
 def _Run(label: str, action):
-    return lambda: StatusOverlay.RunMacro(label, action)
+    def Trip():
+        _LeaveStygian()
+        action()
+
+    return lambda: StatusOverlay.RunMacro(label, Trip)
 
 
 # NavigationMenu: Genshin-only teleport launcher. Structurally identical to MacroMenu (titled grids of

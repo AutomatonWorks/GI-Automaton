@@ -4,6 +4,7 @@ from automaton_commons.screen.input.GameInput import Send
 from automaton_commons.screen.navigation.ScreenNav import (
     LOAD_TIMEOUT_MS,
     UI_TIMEOUT_MS,
+    BackToScreen,
     IsInScreen,
     WaitSettled,
 )
@@ -96,8 +97,21 @@ class Stygian:
         Logger.Log("+=+=+ LeaveArena +=+=+", LogLevel.DEBUG)
         if not SendKeyUntil("esc", cls.EXIT, UI_TIMEOUT_MS, 2):
             return False
-        ClickWhile(cls.EXIT, cls.EXIT, timeout=UI_TIMEOUT_MS, retryMs=CLICK_RETRY_MS)
+        try:
+            ClickWhile(cls.EXIT, cls.EXIT, timeout=UI_TIMEOUT_MS, retryMs=CLICK_RETRY_MS)
+        except RuntimeError as err:
+            Logger.Log(str(err), LogLevel.ERROR)
+            return False
         return WaitSettled(Game.UI.IN_GAME, LOAD_TIMEOUT_MS)
+
+    # Before a trip: the map does not open from the arena or its team screen. Does nothing anywhere else.
+    @classmethod
+    def LeaveForTrip(cls) -> None:
+        if not IsInScreen(AnyOf(cls.IN_ARENA, cls.PREPARATION), 100):
+            return
+        BackToScreen(AnyOf(Game.UI.IN_GAME, cls.IN_ARENA), 10, 500, 300)
+        if IsInScreen(cls.IN_ARENA, 100):
+            cls.LeaveArena()
 
     @classmethod
     def _OpenChallenge(cls) -> bool:

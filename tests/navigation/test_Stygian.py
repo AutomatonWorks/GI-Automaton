@@ -58,3 +58,33 @@ def test_LeavingTheArenaConfirmsTheBoxEscOpens(game, missing, expected):
     game["missing"] = missing
     assert Stygian.LeaveArena() == (not missing)
     assert game["done"] == expected
+
+
+def test_AnExitBoxThatStaysOpenIsNoError(game, monkeypatch):
+    def Stuck(*_args, **_kwargs):
+        raise RuntimeError("still present")
+
+    monkeypatch.setattr(module, "ClickWhile", Stuck)
+    assert Stygian.LeaveArena() is False
+
+
+@pytest.mark.parametrize(("place", "expected"), [
+    ("teams", ["back", "leave"]), ("arena", ["back", "leave"]), ("challenge", ["back"]), ("elsewhere", [])])
+def test_ATripLeavesTheTeamScreenAndTheArena(monkeypatch, place, expected):
+    state = {"place": place}
+    done = []
+
+    def IsInScreen(screen, _delay):
+        if screen is Stygian.IN_ARENA:
+            return state["place"] == "arena"
+        return state["place"] in ("teams", "arena", "challenge")
+
+    def Back(*_args):
+        done.append("back")
+        state["place"] = "world" if (place == "challenge") else "arena"
+
+    monkeypatch.setattr(module, "IsInScreen", IsInScreen)
+    monkeypatch.setattr(module, "BackToScreen", Back)
+    monkeypatch.setattr(Stygian, "LeaveArena", lambda: done.append("leave"))
+    Stygian.LeaveForTrip()
+    assert done == expected

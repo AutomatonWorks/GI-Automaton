@@ -81,9 +81,18 @@ def test_TheEndScreenButtonAsksFirstAndEndsThere(monkeypatch, reply, ended):
     asked, done = [], []
     monkeypatch.setattr(module.GuiBridge, "RequestWhileShown", lambda _type, data: asked.append(data["values"]) or reply)
     monkeypatch.setattr(module, "ActivateGame", lambda: None)
+    monkeypatch.setattr(module, "_LeaveStygian", lambda: None)
     monkeypatch.setattr(module.StatusOverlay, "RunMacro", lambda _label, action: action())
     monkeypatch.setattr(Game, "EndLocationChoice", lambda: 1)
     monkeypatch.setattr(Game, "EndScreenChoice", lambda: 2)
     monkeypatch.setattr(Game, "EndLikeARun", lambda location, screen: done.append((location, screen)))
     module._AskEndScreen()
     assert (asked, done) == ([{"end_location": 1, "end_screen": 2}], ended)
+
+
+def test_EveryTripLeavesStygianFirst(monkeypatch):
+    done = []
+    monkeypatch.setattr(module, "_LeaveStygian", lambda: done.append("leave"))
+    monkeypatch.setattr(module.StatusOverlay, "RunMacro", lambda _label, action: action())
+    module._Run("Train", lambda: done.append("go"))()
+    assert done == ["leave", "go"]
