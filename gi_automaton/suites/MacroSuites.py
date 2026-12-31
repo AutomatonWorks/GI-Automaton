@@ -115,7 +115,8 @@ class MacroSuites:
         cls.ReadResin()
         StatusOverlay.Step(Locale.Get("step.picking_stage"))
         if not RunStageSelect():
-            BackToScreen(Game.UI.IN_GAME, 10, 500, 300)
+            # The Handbook closes slowly, and a second Esc would open the pause menu
+            BackToScreen(Game.UI.IN_GAME, 10, 2000, 300)
             return
         cls.RunPickedStage()
 
