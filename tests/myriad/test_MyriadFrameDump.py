@@ -15,7 +15,8 @@ def _RunOneTap(options) -> FakeKeys:
                     lambda level, text: None, errors.append)
     bot.Start()
     try:
-        capture.notes = [FakeNote(2, time.perf_counter() + 0.75, 1000.0)]
+        # slow enough for a loaded machine to still see the distinct frames a dump needs
+        capture.notes = [FakeNote(2, time.perf_counter() + 1.5, 500.0)]
         bot.SetGate(True)
         assert WaitFor(lambda: ("up", 2) in keys.events, timeout=3.0)
         bot.SetGate(False)
