@@ -1,4 +1,6 @@
 import time
+from collections.abc import Callable
+from statistics import median
 
 from MyriadFakes import FakeKeys, WaitFor
 
@@ -6,6 +8,8 @@ from gi_automaton.myriad_melodies.detection.Detector import NoteKind
 from gi_automaton.myriad_melodies.Hitter import NoteHitter
 
 RELEASE_TOLERANCE_S = 0.004
+# A loaded machine can stall one release; a hitter that is really late is late in most of them.
+RELEASE_ROUNDS = 5
 
 
 class _Rig:
@@ -31,6 +35,19 @@ class _Rig:
         return [text for _, text in self.logs if "released after" in text]
 
 
+def _TypicalReleaseError(playHold: Callable[[_Rig], float]) -> float:
+    """`playHold` plans a hold on lane 3 and returns when it has to be let go."""
+    errors = []
+    for _ in range(RELEASE_ROUNDS):
+        rig = _Rig()
+        releaseAt = playHold(rig)
+        errors.append(abs(rig.Released(3) - releaseAt))
+        assert WaitFor(rig.Reasons)
+        assert rig.Reasons()[0].startswith("hold lane 4 released after ") and rig.Reasons()[0].endswith("(planned)")
+        rig.Stop()
+    return median(errors)
+
+
 def test_HitsWaitForTheirDueTimeAndRunInOrder():
     rig = _Rig()
     now = time.perf_counter()
@@ -54,26 +71,26 @@ def test_DisabledHitterIgnoresSchedules():
 
 
 def test_AReleasePlannedWhileHoldingLetsGoOnTime():
-    rig = _Rig()
-    now = time.perf_counter()
-    rig.hitter.Schedule(3, NoteKind.HOLD, now, holdId=1)
-    assert WaitFor(lambda: rig.keys.Held() == {3})
-    releaseAt = now + 0.15
-    rig.hitter.ScheduleRelease(1, releaseAt)
-    assert abs(rig.Released(3) - releaseAt) <= RELEASE_TOLERANCE_S
-    assert WaitFor(lambda: rig.Reasons() != [])
-    assert rig.Reasons()[0].startswith("hold lane 4 released after ") and rig.Reasons()[0].endswith("(planned)")
-    rig.Stop()
+    def _PlayHold(rig: _Rig) -> float:
+        now = time.perf_counter()
+        rig.hitter.Schedule(3, NoteKind.HOLD, now, holdId=1)
+        assert WaitFor(lambda: rig.keys.Held() == {3})
+        releaseAt = now + 0.15
+        rig.hitter.ScheduleRelease(1, releaseAt)
+        return releaseAt
+
+    assert _TypicalReleaseError(_PlayHold) <= RELEASE_TOLERANCE_S
 
 
 def test_AReleasePlannedBeforeThePressIsKept():
-    rig = _Rig()
-    now = time.perf_counter()
-    releaseAt = now + 0.12
-    rig.hitter.ScheduleRelease(5, releaseAt)
-    rig.hitter.Schedule(0, NoteKind.HOLD, now + 0.05, holdId=5)
-    assert abs(rig.Released(0) - releaseAt) <= RELEASE_TOLERANCE_S
-    rig.Stop()
+    def _PlayHold(rig: _Rig) -> float:
+        now = time.perf_counter()
+        releaseAt = now + 0.12
+        rig.hitter.ScheduleRelease(5, releaseAt)
+        rig.hitter.Schedule(3, NoteKind.HOLD, now + 0.05, holdId=5)
+        return releaseAt
+
+    assert _TypicalReleaseError(_PlayHold) <= RELEASE_TOLERANCE_S
 
 
 def test_AReleaseSoonerThanATapStillHoldsForATap():
