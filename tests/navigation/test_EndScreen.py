@@ -51,7 +51,7 @@ def run(monkeypatch):
     monkeypatch.setattr(Miliastra, "LeaveMiliastra", lambda: done.append("leave"))
     monkeypatch.setattr(Miliastra, "EnterMiliastra", lambda: done.append("enter"))
     monkeypatch.setattr(Teleportation, "ToStygianOnslaught", staticmethod(toStygian))
-    monkeypatch.setattr(Teleportation, "ToTrain", staticmethod(lambda: done.append("train") or True))
+    monkeypatch.setattr(Teleportation, "ToTrain", staticmethod(lambda mustFace: done.append("train") or (not mustFace)))
     monkeypatch.setattr(CoreModule.Logger, "Log", lambda *_args: None)
     monkeypatch.setattr(CoreModule.FileHelper, "WriteEndStatus", state["statuses"].append)
 

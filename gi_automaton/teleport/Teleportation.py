@@ -315,10 +315,15 @@ class Teleportation:
     # The character arrives facing the way it did before, so it is turned the same way each time.
     # Only menus are dead right after the load, so the turn needs no wait.
     @staticmethod
-    def ToTrain() -> bool:
+    def ToTrain(mustFace: bool = True) -> bool:
         if not Teleportation._TeleportToTrain():
             return False
-        WorldMovement.Face(TRAIN_DIRECTION)
+        try:
+            WorldMovement.Face(TRAIN_DIRECTION)
+        except RuntimeError as err:
+            if mustFace:
+                raise
+            Logger.Log(str(err), LogLevel.ERROR)
         return True
 
     # The map always lists the train while in Snezhnaya, elsewhere only sometimes.

@@ -187,7 +187,7 @@ class Game(GameCore):
 
         trips = {
             cls.LOCATION_STYGIAN: ("stygian", Teleportation.ToStygianOnslaught),
-            cls.LOCATION_TRAIN: ("train", Teleportation.ToTrain),
+            cls.LOCATION_TRAIN: ("train", lambda: Teleportation.ToTrain(mustFace=False)),
         }
         # The map teleports straight out of Miliastra, so only a run that stays has to leave it
         if location not in trips:

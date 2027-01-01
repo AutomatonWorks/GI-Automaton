@@ -70,12 +70,12 @@ class Nation:
     TRAIN = 17
 
 
-# Left list of the Handbook's Domains tab, top to bottom
 class Condensed:
     # The most Condensed Resin an account can hold
     MAX_OWNED = 5
 
 
+# Left list of the Handbook's Domains tab, top to bottom
 class DomainOptions:
     TRAINING_GUIDE = 1
     ARTIFACTS = 2

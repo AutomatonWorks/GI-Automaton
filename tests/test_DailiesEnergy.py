@@ -27,7 +27,8 @@ STOPPED = ("nothing", "Combat", "stopped at the domain, fighting is not finished
 @pytest.fixture
 def run(monkeypatch):
     """What was done, with 53 resin and 2 Condensed Resin read; `saved` is the account's preset stage."""
-    state = {"done": [], "report": [], "resin": 53, "condensed": 2, "saved": [StageType.ARTIFACTS, 2], "picks": True}
+    state = {"done": [], "report": [], "resin": 53, "condensed": 2, "saved": [StageType.ARTIFACTS, 2], "picks": True,
+             "recovers": True}
     done = state["done"]
 
     def ReadResin():
@@ -58,7 +59,7 @@ def run(monkeypatch):
     monkeypatch.setattr(MacroSuitesModule.Logger, "Log", lambda *args: None)
     monkeypatch.setattr(MacroSuitesModule, "Sleep", lambda ms: None)
     monkeypatch.setattr(LauncherSuites, "ReturnToWorld", lambda: done.append("world"))
-    monkeypatch.setattr(LauncherSuites, "BackToGame", lambda: done.append("recover"))
+    monkeypatch.setattr(LauncherSuites, "BackToGame", lambda: done.append("recover") or state["recovers"])
     monkeypatch.setattr(MacroSuites, "ReadResin", ReadResin)
     monkeypatch.setattr(MacroSuites, "_PickStage", PickStage)
     monkeypatch.setattr(MacroSuites, "RunPickedStage", lambda: done.append("domain"))
@@ -86,14 +87,30 @@ def test_AClosedPickerEndsTheRun(run, macro):
     assert run["done"] == ["world", "picker"]
 
 
-def test_AFailedStageEndsAsAnError(run, monkeypatch):
-    def Fail():
-        raise RuntimeError("Couldn't reach it")
+def _Fail(*_args):
+    raise RuntimeError("Couldn't reach it")
 
-    monkeypatch.setattr(MacroSuites, "RunPickedStage", Fail)
-    MacroSuites.DoEverything()
-    assert run["done"] == ["world", "picker", "recover", "end error", "report"]
+
+@pytest.mark.parametrize(("usePreset", "first"), [(False, "picker"), (True, "resin")])
+def test_AFailedStageStillClaims(run, monkeypatch, usePreset, first):
+    monkeypatch.setattr(MacroSuites, "RunPickedStage", _Fail)
+    MacroSuites.DoEverything(usePreset)
+    assert run["done"] == ["world", first, "recover", "kath and claims", "miliastra", "end completed", "report"]
     assert run["report"][0][:2] == ("error", "Couldn't reach it")
+    assert GlobalReport.EndStatus("completed") == "error"
+
+
+def test_NothingIsClaimedWhenTheGameIsStuck(run, monkeypatch):
+    run["recovers"] = False
+    monkeypatch.setattr(MacroSuites, "RunPickedStage", _Fail)
+    MacroSuites.DoDailiesEnergyPreset()
+    assert run["done"] == ["world", "resin", "recover", "end completed", "report"]
+
+
+def test_AnErrorBeforeThePickEndsTheRun(run, monkeypatch):
+    monkeypatch.setattr(MacroSuites, "_PickStage", _Fail)
+    MacroSuites.DoEverything()
+    assert run["done"] == ["world", "recover", "end error", "report"]
 
 
 def test_ThePresetRunPlansAllTheResin(run):

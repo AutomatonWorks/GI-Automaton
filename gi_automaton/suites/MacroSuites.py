@@ -313,14 +313,28 @@ class MacroSuites:
 
         LauncherSuites.ReturnToWorld()
 
+    # Whether the game is back in the world
     @staticmethod
-    def _AddError(error: Exception) -> None:
+    def _AddError(error: Exception) -> bool:
         from gi_automaton.suites.LauncherSuites import LauncherSuites
 
         Logger.Log(str(error), LogLevel.ERROR)
         Logger.Log(traceback.format_exc(), LogLevel.ERROR)
         GlobalReport.AddError(error)
-        LauncherSuites.BackToGame()
+        return LauncherSuites.BackToGame()
+
+    # A failed stage does not cost the claims, unless the game is stuck outside the world
+    @classmethod
+    def _StageThenClaims(cls, stage, claims) -> None:
+        try:
+            stage()
+        except Exception as error:
+            if not cls._AddError(error):
+                return
+        try:
+            claims()
+        except Exception as error:
+            cls._AddError(error)
 
     @staticmethod
     def _EndRun(macroName: str, status: str = "completed") -> None:
@@ -368,7 +382,7 @@ class MacroSuites:
         return False
 
     # Reads the resin, opens the stage picker, runs the pick and claims the dailies.
-    # False when the user closes the picker, None after an error, which is already reported.
+    # False when the user closes the picker, None after an error before the pick, which is already reported.
     @classmethod
     def DoDailiesEnergy(cls, withEndScreen: bool = True):
         Logger.Log("--------------------------Launching DoDailiesEnergy--------------------------", LogLevel.DEBUG)
@@ -378,12 +392,11 @@ class MacroSuites:
             if not cls._PickStage():
                 return False
             GlobalReport.SetHeader(Report.CombatHeader())
-            cls._RunStage()
-            cls._ClaimDailies()
         except Exception as error:
             cls._AddError(error)
             cls._EndRun(Report.DAILIES_ENERGY, "error")
             return None
+        cls._StageThenClaims(cls._RunStage, cls._ClaimDailies)
         if withEndScreen:
             cls._EndRun(Report.DAILIES_ENERGY)
         Logger.Log("--------------------------Finished DoDailiesEnergy!--------------------------", LogLevel.DEBUG)
@@ -402,16 +415,13 @@ class MacroSuites:
             GlobalReport.AlertOrError(Locale.Get("preset.not_configured"))
             return False
         GlobalReport.Clear()
-        try:
+
+        def Stage() -> None:
             cls._BackToWorld()
             if cls._PlanPreset(typeID, stageID):
                 cls._RunStage()
-            if withKath:
-                cls._ClaimDailies()
-            else:
-                cls._ClaimPassAndMail()
-        except Exception as error:
-            cls._AddError(error)
+
+        cls._StageThenClaims(Stage, cls._ClaimDailies if withKath else cls._ClaimPassAndMail)
         if withEndScreen:
             cls._EndRun(macroName or Report.DAILIES_ENERGY_PRESET)
         Logger.Log("--------------------------Finished DoDailiesEnergyPreset!--------------------------", LogLevel.DEBUG)

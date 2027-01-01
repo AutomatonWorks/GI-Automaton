@@ -69,6 +69,18 @@ def test_TheCharacterIsTurnedOnlyInTheTrain(monkeypatch, reached, expected):
     assert (Teleportation.ToTrain(), done) == (reached, expected)
 
 
+def test_ATurningMinimapOnlyFailsATripThatNeedsTheDirection(monkeypatch):
+    def Face(_degrees):
+        raise RuntimeError("minimap_rotates")
+
+    monkeypatch.setattr(Teleportation, "_TeleportToTrain", staticmethod(lambda: True))
+    monkeypatch.setattr(TeleportationModule.WorldMovement, "Face", Face)
+    monkeypatch.setattr(TeleportationModule.Logger, "Log", lambda *_args: None)
+    assert Teleportation.ToTrain(mustFace=False)
+    with pytest.raises(RuntimeError, match="minimap_rotates"):
+        Teleportation.ToTrain()
+
+
 def test_TheMapKeyIsPressedAgainOnlyWhileTheWorldIsUp(monkeypatch):
     done = []
     # dropped, dropped, then the world is gone but the map is not drawn yet, then it is
