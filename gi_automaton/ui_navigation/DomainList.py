@@ -27,7 +27,7 @@ from gi_automaton.utils.reporting.Report import GlobalReport
 from yorha import Sleep
 
 
-# A page of notches eases out for longer than a few
+# Stretched past an end, the list takes a while to spring back
 class DomainListShift(ScrollShift):
     SETTLE_MAX_POLLS = 60
 
@@ -64,14 +64,21 @@ class DomainList:
 
     NAME_THRESHOLD = 0.30  # highest LibOCR.Score of a misread name
 
-    # Less than the rows a page shows in full, so no row is skipped
-    PAGE_NOTCHES = 22
-    TOP_NOTCHES = 40
-    BURST_NOTCHES = 10  # many notches in one burst make Windows beep
+    # Three rows, less than a page shows in full, so no row is skipped
+    PAGE_ROWS = 3
+    ROW_NOTCHES = 8
+    # Many notches in one burst make Windows beep. No whole rows, so the rows stand in place only after the last burst.
+    BURST_NOTCHES = 10
     BURST_PAUSE_MS = 20
+    ROWS_POLLS = 20
+    ROWS_STILL_POLLS = 2
+    PAGE_NOTCHES = PAGE_ROWS * ROW_NOTCHES
+    # Half a row. Notches sent past an end stretch the list far out before it springs back, so never many at once.
+    STEP_NOTCHES = 4
+    STEP_POLLS = 6
+    STEP_POLL_MS = 10
+    STEP_SLACK_PX = 4
     MAX_PAGES = 30
-    # A scroll the game dropped looks like the end of the list
-    END_READS = 2
     HOVER_MS = 300  # the row under the mouse changes its colour
     PIN_RETRY_MS = 2000
 
@@ -97,7 +104,7 @@ class DomainList:
         if not opened:
             cls._Abort("stage_select.abort_teleport", name)
 
-    # The list keeps its place between visits, so what it shows is read first. The Training Guide moves domains to the
+    # The list keeps its place between visits, so it is searched from where it stands. The Training Guide moves domains to the
     # front, so a row's place is never known.
     @classmethod
     def _FindRow(cls, option: int, name: str, otherNames) -> DomainRow | None:
@@ -111,42 +118,119 @@ class DomainList:
         row = cls._ReadPage(top, bottom, name, otherNames)
         if row is not None:
             return row
-        cls._ScrollToTop(top, bottom)
-        ends = 0
-        for page in range(1, cls.MAX_PAGES + 1):
-            row = cls._ReadPage(top, bottom, name, otherNames)
+        # One row less than there are, as the page shows a part of one more
+        hiddenRows = len(otherNames) - len(cls._PinRows(top, bottom))
+        atOtherEnd = not cls._Scroll(top, bottom, "WheelUp", 1)
+        # A list opens at its top unless it was scrolled before, so down comes first
+        for wheel in ("WheelDown", "WheelUp"):
+            row = cls._SearchTowards(top, bottom, wheel, hiddenRows if atOtherEnd else 0, name, otherNames)
             if row is not None:
-                Logger.Log(f"'{name}' found on page {page}", LogLevel.DEBUG)
                 return row
-            ends = 0 if cls._Scroll(top, bottom, "WheelDown", cls.PAGE_NOTCHES) else (ends + 1)
-            if ends >= cls.END_READS:
-                break
+            atOtherEnd = True
+        return None
+
+    # rowsLeft: rows sure to follow before the end, which can be scrolled without a look at every step
+    @classmethod
+    def _SearchTowards(cls, top: int, bottom: int, wheel: str, rowsLeft: int, name: str, otherNames) -> DomainRow | None:
+        atEnd = False
+        for _ in range(cls.MAX_PAGES):
+            if rowsLeft > 0:
+                rows = min(cls.PAGE_ROWS, rowsLeft)
+                rowsLeft = (rowsLeft - rows) if cls._ScrollRows(top, bottom, wheel, rows) else 0
+            else:
+                atEnd = cls._ScrollPage(top, bottom, wheel)
+            row = cls._ReadPage(top, bottom, name, otherNames)
+            if (row is not None) or atEnd:
+                return row
         return None
 
     # =====================================================
     # Scrolling
     # =====================================================
 
+    # Only for rows known to be there: whether the list moved
     @classmethod
-    def _ScrollToTop(cls, top: int, bottom: int) -> None:
-        ends = 0
-        for _ in range(cls.MAX_PAGES):
-            ends = 0 if cls._Scroll(top, bottom, "WheelUp", cls.TOP_NOTCHES) else (ends + 1)
-            if ends >= cls.END_READS:
-                return
+    def _ScrollRows(cls, top: int, bottom: int, wheel: str, rows: int) -> bool:
+        strip = cls._Strip(top, bottom)
+        pins = cls._PinRows(top, bottom)
+        notches = rows * cls.ROW_NOTCHES
+        for sent in range(0, notches, cls.BURST_NOTCHES):
+            MouseWheel(wheel, min(cls.BURST_NOTCHES, notches - sent))
+            Sleep(cls.BURST_PAUSE_MS)
+        moved = cls._IsInPlace(top, bottom, strip, pins) or cls._HasMoved(top, bottom, strip)
+        Logger.Log(f"{wheel} {rows} rows: {'moved' if moved else 'nothing moved'}", LogLevel.VERBOSE)
+        return moved
+
+    # Whether other rows soon stand where the rows stood
+    @classmethod
+    def _IsInPlace(cls, top: int, bottom: int, strip: list[float], pins: list[int]) -> bool:
+        still = 0
+        for _ in range(cls.ROWS_POLLS):
+            isOff = cls._IsOffBy(0, pins, cls._PinRows(top, bottom))
+            still = (still + 1) if (isOff and cls._Differs(strip, cls._Strip(top, bottom))) else 0
+            if still >= cls.ROWS_STILL_POLLS:
+                return True
+            Sleep(cls.STEP_POLL_MS)
+        return False
+
+    # A page further, or less at an end: whether the list is at its end
+    @classmethod
+    def _ScrollPage(cls, top: int, bottom: int, wheel: str) -> bool:
+        for sent in range(cls.STEP_NOTCHES, cls.PAGE_NOTCHES + 1, cls.STEP_NOTCHES):
+            # The page is read after its last step, so that one waits until the list stands still
+            isLast = sent >= cls.PAGE_NOTCHES
+            # A scroll the game dropped looks like the end, so one more notch has to prove it
+            if not (cls._Step(top, bottom, wheel, isLast) or cls._Scroll(top, bottom, wheel, 1)):
+                Logger.Log(f"{wheel}: at its end", LogLevel.VERBOSE)
+                return True
+        return False
+
+    # Whether the list moved. Away from its ends it jumps the whole step at once, so only a last step has to settle.
+    @classmethod
+    def _Step(cls, top: int, bottom: int, wheel: str, isLast: bool) -> bool:
+        if isLast:
+            return cls._Scroll(top, bottom, wheel, cls.STEP_NOTCHES)
+        strip = cls._Strip(top, bottom)
+        pins = cls._PinRows(top, bottom)
+        MouseWheel(wheel, cls.STEP_NOTCHES)
+        for _ in range(cls.STEP_POLLS):
+            Sleep(cls.STEP_POLL_MS)
+            if cls._IsOffBy(Offset.DOMAIN_ROW_PITCH.Get() // 2, pins, cls._PinRows(top, bottom)):
+                return True
+        return cls._HasMoved(top, bottom, strip)
+
+    # Whether the rows stand that far from where they stood, whole rows aside
+    @classmethod
+    def _IsOffBy(cls, pixels: int, before: list[int], after: list[int]) -> bool:
+        if (not before) or (not after):
+            return False
+        pitch = Offset.DOMAIN_ROW_PITCH.Get()
+        off = (after[0] - before[0] - pixels) % pitch
+        return min(off, pitch - off) <= cls.STEP_SLACK_PX
 
     # Returns once the list stands still: whether it moved
     @classmethod
     def _Scroll(cls, top: int, bottom: int, wheel: str, notches: int) -> bool:
-        x = int(cls.NAMES.Require().GetTopLeftCoords()[0]) + Offset.DOMAIN_NAME_STRIP.Get()
-        before = DomainListShift.Capture(x, top, bottom)
-        for sent in range(0, notches, cls.BURST_NOTCHES):
-            MouseWheel(wheel, min(cls.BURST_NOTCHES, notches - sent))
-            Sleep(cls.BURST_PAUSE_MS)
-        after = DomainListShift.WaitSettled(x, top, bottom, before)
-        moved = float(np.abs(np.subtract(after, before)).mean()) > DomainListShift.SETTLED_DIFF
-        Logger.Log(f"{wheel} {notches}: {'moved' if moved else 'at its end'}", LogLevel.VERBOSE)
-        return moved
+        before = cls._Strip(top, bottom)
+        MouseWheel(wheel, notches)
+        return cls._HasMoved(top, bottom, before)
+
+    @classmethod
+    def _HasMoved(cls, top: int, bottom: int, before: list[float]) -> bool:
+        after = DomainListShift.WaitSettled(cls._StripX(), top, bottom, before)
+        return cls._Differs(before, after)
+
+    @staticmethod
+    def _Differs(before: list[float], after: list[float]) -> bool:
+        return float(np.abs(np.subtract(after, before)).mean()) > DomainListShift.SETTLED_DIFF
+
+    @classmethod
+    def _Strip(cls, top: int, bottom: int) -> list[float]:
+        return DomainListShift.Capture(cls._StripX(), top, bottom)
+
+    @classmethod
+    def _StripX(cls) -> int:
+        return int(cls.NAMES.Require().GetTopLeftCoords()[0]) + Offset.DOMAIN_NAME_STRIP.Get()
 
     # =====================================================
     # Reading

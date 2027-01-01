@@ -82,13 +82,31 @@ class Handbook:
         })
         # Both: a row further on, the like icon of the next entry sits where the Artifacts one was
         LIST_BOTTOM = AllOf(ARTIFACTS_ICON, TROUNCE_ICON)
-        # Strip above an entry's text, brown only while the entry is selected. Training Guide is measured with the
-        # list at its top, the others at its bottom: the game moves the list when a cut off entry is clicked.
-        OPTIONS = {
+        # Strip above an entry's text, brown only while the entry is selected. The game moves the list when a cut off
+        # entry is clicked, so each end has only entries it shows in full.
+        OPTIONS_AT_TOP = {
             DomainOptions.TRAINING_GUIDE: PixelDef("0xAB927A", Position.C, AspectRatio.U, "Handbook.Domains.TRAINING_GUIDE", {
                 Resolution.FHD: [815, 205, 1025, 209, Offset.NONE],
                 Resolution.QHD: [1100, 273, 1380, 279, Offset.NONE],
             }),
+            DomainOptions.ARTIFACTS: PixelDef("0xAB927A", Position.C, AspectRatio.U, "Handbook.Domains.ARTIFACTS_AT_TOP", {
+                Resolution.FHD: [815, 320, 1025, 324, Offset.NONE],
+                Resolution.QHD: [1100, 427, 1380, 433, Offset.NONE],
+            }),
+            DomainOptions.WEAPON_MATERIALS: PixelDef("0xAB927A", Position.C, AspectRatio.U, "Handbook.Domains.WEAPON_MATERIALS_AT_TOP", {
+                Resolution.FHD: [815, 411, 1025, 415, Offset.NONE],
+                Resolution.QHD: [1100, 548, 1380, 554, Offset.NONE],
+            }),
+            DomainOptions.TALENT_MATERIALS: PixelDef("0xAB927A", Position.C, AspectRatio.U, "Handbook.Domains.TALENT_MATERIALS_AT_TOP", {
+                Resolution.FHD: [815, 502, 1025, 506, Offset.NONE],
+                Resolution.QHD: [1100, 670, 1380, 676, Offset.NONE],
+            }),
+            DomainOptions.TROUNCE_DOMAIN: PixelDef("0xAB927A", Position.C, AspectRatio.U, "Handbook.Domains.TROUNCE_DOMAIN_AT_TOP", {
+                Resolution.FHD: [815, 617, 1025, 621, Offset.NONE],
+                Resolution.QHD: [1100, 823, 1380, 829, Offset.NONE],
+            }),
+        }
+        OPTIONS_AT_BOTTOM = {
             DomainOptions.ARTIFACTS: PixelDef("0xAB927A", Position.C, AspectRatio.U, "Handbook.Domains.ARTIFACTS", {
                 Resolution.FHD: [815, 207, 1025, 211, Offset.NONE],
                 Resolution.QHD: [1100, 276, 1380, 282, Offset.NONE],
@@ -120,8 +138,8 @@ class Handbook:
         }
 
     TAB_RETRY_MS = 1000
-    SCROLL_NOTCHES = 10
-    SCROLL_TRIES = 3
+    SCROLL_NOTCHES = 2  # more would stretch the list far past its end
+    SCROLL_TRIES = 15
     VARIATION = 10
     RESIN_SHOW_MS = 1000
 
@@ -192,18 +210,22 @@ class Handbook:
             before = ScrollShift.Capture(x, top, bottom)
             MouseWheel(wheel, cls.SCROLL_NOTCHES)
             ScrollShift.WaitSettled(x, top, bottom, before)
-            if IsInScreen(end, 500, cls.VARIATION):
+            if IsInScreen(end, 50, cls.VARIATION):
                 return
         raise ScreenNavError(f"Could not scroll the Domains list to its end ({wheel})")
 
     @classmethod
     def ClickOnDomainOption(cls, option: int) -> None:
         Logger.Log(f"+=+=+ ClickOnDomainOption {option} +=+=+", LogLevel.DEBUG)
-        if option == DomainOptions.TRAINING_GUIDE:
-            cls._ScrollDomainsTo(cls.Domains.LIST_TOP, "WheelUp")
+        domains = cls.Domains
+        if option not in domains.OPTIONS_AT_BOTTOM:
+            cls._ScrollDomainsTo(domains.LIST_TOP, "WheelUp")
+            cls._ClickOnTab(domains.OPTIONS_AT_TOP[option])
+        elif (option in domains.OPTIONS_AT_TOP) and IsInScreen(domains.LIST_TOP, 50, cls.VARIATION):
+            cls._ClickOnTab(domains.OPTIONS_AT_TOP[option])
         else:
-            cls._ScrollDomainsTo(cls.Domains.LIST_BOTTOM, "WheelDown")
-        cls._ClickOnTab(cls.Domains.OPTIONS[option])
+            cls._ScrollDomainsTo(domains.LIST_BOTTOM, "WheelDown")
+            cls._ClickOnTab(domains.OPTIONS_AT_BOTTOM[option])
 
     # =====================================================
     # Resin at the top right of the Domains tab

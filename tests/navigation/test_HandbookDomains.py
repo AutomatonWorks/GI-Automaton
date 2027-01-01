@@ -7,6 +7,7 @@ from gi_automaton.Constants import DomainOptions
 from gi_automaton.ui_navigation.Handbook import Handbook
 
 ALL_OPTIONS = range(DomainOptions.TRAINING_GUIDE, DomainOptions.ENVISAGED_ECHOES + 1)
+STAGE_OPTIONS = range(DomainOptions.ARTIFACTS, DomainOptions.TROUNCE_DOMAIN + 1)
 
 
 class FakeArea:
@@ -58,19 +59,26 @@ def screen(monkeypatch):
 
 
 def test_EveryOptionHasItsPosition():
-    assert list(Handbook.Domains.OPTIONS) == list(ALL_OPTIONS)
+    assert sorted({**Handbook.Domains.OPTIONS_AT_TOP, **Handbook.Domains.OPTIONS_AT_BOTTOM}) == list(ALL_OPTIONS)
 
 
 @pytest.mark.parametrize("option", ALL_OPTIONS)
-def test_TheOptionIsClickedAtTheEndItWasMeasuredAt(screen, option):
+def test_BetweenTheEndsTheListIsScrolledFirst(screen, option):
     Handbook.ClickOnDomainOption(option)
-    end = Handbook.Domains.LIST_TOP if (option == DomainOptions.TRAINING_GUIDE) else Handbook.Domains.LIST_BOTTOM
-    assert screen.clicks == [(Handbook.Domains.OPTIONS[option], end)]
+    domains = Handbook.Domains
+    if option == DomainOptions.TRAINING_GUIDE:
+        assert screen.clicks == [(domains.OPTIONS_AT_TOP[option], domains.LIST_TOP)]
+    else:
+        assert screen.clicks == [(domains.OPTIONS_AT_BOTTOM[option], domains.LIST_BOTTOM)]
 
 
-def test_AListAlreadyAtItsEndIsNotScrolled(screen):
-    screen.end = Handbook.Domains.LIST_BOTTOM
-    Handbook.ClickOnDomainOption(DomainOptions.TROUNCE_DOMAIN)
+@pytest.mark.parametrize("option", STAGE_OPTIONS)
+def test_AStageTypeIsClickedAtEitherEndWithoutAScroll(screen, option):
+    domains = Handbook.Domains
+    for end, options in ((domains.LIST_TOP, domains.OPTIONS_AT_TOP), (domains.LIST_BOTTOM, domains.OPTIONS_AT_BOTTOM)):
+        screen.end = end
+        Handbook.ClickOnDomainOption(option)
+        assert screen.clicks[-1] == (options[option], end)
     assert screen.wheels == []
 
 

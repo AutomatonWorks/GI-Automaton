@@ -53,6 +53,11 @@ class Offset:
         Resolution.FHD: 54,
         Resolution.QHD: 72
     })
+    # From one domain to the next
+    DOMAIN_ROW_PITCH = OffsetDef({
+        Resolution.FHD: 144,
+        Resolution.QHD: 192
+    })
     # From the left edge of the names to a column that every name crosses
     DOMAIN_NAME_STRIP = OffsetDef({
         Resolution.FHD: 34,
