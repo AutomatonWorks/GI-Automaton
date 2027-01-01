@@ -12,6 +12,7 @@ from automaton_commons.i18n import Locale as LocaleModule
 from automaton_commons.types import StageDatabaseCore
 from automaton_commons.utils.config import IniValidator as IniValidatorModule
 from automaton_commons.utils.config.SettingsCache import SettingsCache
+from automaton_commons.utils.diagnostics.DevMode import DevMode
 from automaton_commons.utils.screen import ImageLoader as ImageLoaderModule
 from automaton_commons.utils.storage import FileHelper as FileHelperModule
 from automaton_commons.utils.storage.FileHelper import FileHelper
@@ -54,7 +55,8 @@ def savedAccounts(tmp_path, monkeypatch):
     SettingsCache.Invalidate()
 
 
-def test_TheMenuShowsTheAccountsAndTheirSwitcher(qapp, savedAccounts):
+def test_TheMenuShowsTheAccountsAndTheirSwitcher(qapp, savedAccounts, monkeypatch):
+    monkeypatch.setattr(DevMode, "IsEnabled", staticmethod(lambda: True))
     sent = []
     host = GuiHost(qapp, sent.append)
     host.Handle(Message("show_macro", MacroMenu._Payload()), lambda *_: None)
